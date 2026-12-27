@@ -1,0 +1,2759 @@
+{
+  "info": {
+    "name": "Görev 3 — Interaction",
+    "description": "Yerel örnek hesaplar ve canlı sunum istekleri. JWT’ler giriş yanıtından ortama taşınır.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "if (!pm.environment.get(\"runTag\")) {",
+          "    const tag = Date.now().toString(36);",
+          "    const dates = (ms) => new Date(ms).toISOString();",
+          "    const start = Date.now() + 3 * 86400000;",
+          "    const d = new Date();",
+          "    const data = {",
+          "        runTag: tag,",
+          "        questionTitle: \"Singleton kapsamı \" + tag,",
+          "        teamName: \"Canlı sunum ekibi \" + tag,",
+          "        newStudentNumber: \"SUNUM-\" + tag,",
+          "        newStudentEmail: \"sunum-\" + tag + \"@demo.example\",",
+          "        facultyName: \"Sunum Fakültesi \" + tag,",
+          "        departmentCode: (\"S\" + tag).toUpperCase(),",
+          "        courseCode: (\"D\" + tag).toUpperCase(),",
+          "        roomBuilding: \"Sunum Binası \" + tag,",
+          "        sunumYili: d.getUTCFullYear() + 1 + Math.floor(Math.random() * 400),",
+          "        todayUtc: dates(d.getTime()).slice(0,10),",
+          "        sessionStart: dates(start),",
+          "        sessionEnd: dates(start + 3600000),",
+          "        shiftedStart: dates(start + 86400000),",
+          "        shiftedEnd: dates(start + 90000000)",
+          "    };",
+          "    Object.entries(data).forEach(([key, value]) => pm.environment.set(key, String(value)));",
+          "}"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "Ortak hazırlık",
+      "item": [
+        {
+          "name": "Admin girişi",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"eposta\": \"{{adminEmail}}\",\n  \"parola\": \"{{demoPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "AccountController.login\n\nAccountService.login → AcademicUserRepository.findByEposta, BCrypt, JwtService.issue\n\ngiris_gecmisi ve kullanici_oturum; mevcut profil ve roller okunur."
+          },
+          "response": [
+            {
+              "name": "Beklenen 200",
+              "originalRequest": {
+                "method": "POST",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/auth/login",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "auth",
+                    "login"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"eposta\": \"{{adminEmail}}\",\n  \"parola\": \"{{demoPassword}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "AccountController.login\n\nAccountService.login → AcademicUserRepository.findByEposta, BCrypt, JwtService.issue\n\ngiris_gecmisi ve kullanici_oturum; mevcut profil ve roller okunur."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"accessToken\": \"<oturuma özgü JWT>\",\n  \"tokenType\": \"Bearer\",\n  \"expiresAt\": \"2026-12-13T12:02:00Z\",\n  \"kullanici\": {\n    \"kullanici_id\": 1,\n    \"roller\": [\n      \"ADMIN\"\n    ]\n  }\n}",
+              "_postman_previewlanguage": "json"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    const result = pm.response.json();",
+                  "    const adminToken = result?.accessToken;",
+                  "    const adminId = result?.kullanici?.kullanici_id;",
+                  "    if (adminToken != null) pm.environment.set(\"adminToken\", String(adminToken));",
+                  "    if (adminId != null) pm.environment.set(\"adminId\", String(adminId));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Akademisyen girişi",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"eposta\": \"{{teacherEmail}}\",\n  \"parola\": \"{{demoPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "AccountController.login\n\nAccountService.login → AcademicUserRepository.findByEposta, BCrypt, JwtService.issue\n\ngiris_gecmisi ve kullanici_oturum; mevcut profil ve roller okunur."
+          },
+          "response": [
+            {
+              "name": "Beklenen 200",
+              "originalRequest": {
+                "method": "POST",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/auth/login",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "auth",
+                    "login"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"eposta\": \"{{teacherEmail}}\",\n  \"parola\": \"{{demoPassword}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "AccountController.login\n\nAccountService.login → AcademicUserRepository.findByEposta, BCrypt, JwtService.issue\n\ngiris_gecmisi ve kullanici_oturum; mevcut profil ve roller okunur."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"accessToken\": \"<oturuma özgü JWT>\",\n  \"tokenType\": \"Bearer\",\n  \"expiresAt\": \"2026-12-13T12:02:00Z\",\n  \"kullanici\": {\n    \"kullanici_id\": 2,\n    \"roller\": [\n      \"AKADEMISYEN\"\n    ]\n  }\n}",
+              "_postman_previewlanguage": "json"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    const result = pm.response.json();",
+                  "    const teacherToken = result?.accessToken;",
+                  "    const akademisyenId = result?.kullanici?.kullanici_id;",
+                  "    if (teacherToken != null) pm.environment.set(\"teacherToken\", String(teacherToken));",
+                  "    if (akademisyenId != null) pm.environment.set(\"akademisyenId\", String(akademisyenId));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Öğrenci girişi",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"eposta\": \"{{studentEmail}}\",\n  \"parola\": \"{{demoPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "AccountController.login\n\nAccountService.login → AcademicUserRepository.findByEposta, BCrypt, JwtService.issue\n\ngiris_gecmisi ve kullanici_oturum; mevcut profil ve roller okunur."
+          },
+          "response": [
+            {
+              "name": "Beklenen 200",
+              "originalRequest": {
+                "method": "POST",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/auth/login",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "auth",
+                    "login"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"eposta\": \"{{studentEmail}}\",\n  \"parola\": \"{{demoPassword}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "AccountController.login\n\nAccountService.login → AcademicUserRepository.findByEposta, BCrypt, JwtService.issue\n\ngiris_gecmisi ve kullanici_oturum; mevcut profil ve roller okunur."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"accessToken\": \"<oturuma özgü JWT>\",\n  \"tokenType\": \"Bearer\",\n  \"expiresAt\": \"2026-12-13T12:02:00Z\",\n  \"kullanici\": {\n    \"kullanici_id\": 4,\n    \"roller\": [\n      \"OGRENCI\"\n    ]\n  }\n}",
+              "_postman_previewlanguage": "json"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    const result = pm.response.json();",
+                  "    const studentToken = result?.accessToken;",
+                  "    const ogrenciId = result?.kullanici?.kullanici_id;",
+                  "    if (studentToken != null) pm.environment.set(\"studentToken\", String(studentToken));",
+                  "    if (ogrenciId != null) pm.environment.set(\"ogrenciId\", String(ogrenciId));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Öğrencinin ders ve grup kimliğini al",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/academic/me/offerings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "academic",
+                "me",
+                "offerings"
+              ]
+            },
+            "description": "CourseController.myCourses\n\nCatalogRepository.rows; JWT kimliği ve ders/grup eşlemesi\n\nfn_aktif_ders_kaydi, acilan_ders, ders ve ders_grubu; salt okuma."
+          },
+          "response": [
+            {
+              "name": "Beklenen 200",
+              "originalRequest": {
+                "method": "GET",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{studentToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/academic/me/offerings",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "academic",
+                    "me",
+                    "offerings"
+                  ]
+                },
+                "description": "CourseController.myCourses\n\nCatalogRepository.rows; JWT kimliği ve ders/grup eşlemesi\n\nfn_aktif_ders_kaydi, acilan_ders, ders ve ders_grubu; salt okuma."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "[\n  {\n    \"acilan_ders_id\": 1,\n    \"ders_id\": 1,\n    \"donem_id\": 1,\n    \"akademisyen_id\": 2,\n    \"sube_kodu\": \"01\",\n    \"kontenjan\": 30,\n    \"sinif_id\": 1,\n    \"aktif_mi\": true,\n    \"grup_id\": 1,\n    \"ders_kodu\": \"YZM305\",\n    \"ders_adi\": \"Yazılım Tasarımı ve Mimarisi\"\n  }\n]",
+              "_postman_previewlanguage": "json"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    const result = pm.response.json();",
+                  "    const acilanDersId = result?.[0]?.acilan_ders_id;",
+                  "    const grupId = result?.[0]?.grup_id;",
+                  "    const seedDonemId = result?.[0]?.donem_id;",
+                  "    if (acilanDersId != null) pm.environment.set(\"acilanDersId\", String(acilanDersId));",
+                  "    if (grupId != null) pm.environment.set(\"grupId\", String(grupId));",
+                  "    if (seedDonemId != null) pm.environment.set(\"seedDonemId\", String(seedDonemId));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "İkinci öğrenci girişi",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"eposta\": \"{{secondStudentEmail}}\",\n  \"parola\": \"{{demoPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "AccountController.login\n\nAccountService.login → AcademicUserRepository.findByEposta, BCrypt, JwtService.issue\n\ngiris_gecmisi ve kullanici_oturum; mevcut profil ve roller okunur."
+          },
+          "response": [
+            {
+              "name": "Beklenen 200",
+              "originalRequest": {
+                "method": "POST",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/auth/login",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "auth",
+                    "login"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"eposta\": \"{{secondStudentEmail}}\",\n  \"parola\": \"{{demoPassword}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "AccountController.login\n\nAccountService.login → AcademicUserRepository.findByEposta, BCrypt, JwtService.issue\n\ngiris_gecmisi ve kullanici_oturum; mevcut profil ve roller okunur."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"accessToken\": \"<oturuma özgü JWT>\",\n  \"tokenType\": \"Bearer\",\n  \"expiresAt\": \"2026-12-13T12:02:00Z\",\n  \"kullanici\": {\n    \"kullanici_id\": 5,\n    \"roller\": [\n      \"OGRENCI\"\n    ]\n  }\n}",
+              "_postman_previewlanguage": "json"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    const result = pm.response.json();",
+                  "    const secondStudentToken = result?.accessToken;",
+                  "    const ogrenci2Id = result?.kullanici?.kullanici_id;",
+                  "    if (secondStudentToken != null) pm.environment.set(\"secondStudentToken\", String(secondStudentToken));",
+                  "    if (ogrenci2Id != null) pm.environment.set(\"ogrenci2Id\", String(ogrenci2Id));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Üçüncü öğrenci girişi",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"eposta\": \"{{thirdStudentEmail}}\",\n  \"parola\": \"{{demoPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "AccountController.login\n\nAccountService.login → AcademicUserRepository.findByEposta, BCrypt, JwtService.issue\n\ngiris_gecmisi ve kullanici_oturum; mevcut profil ve roller okunur."
+          },
+          "response": [
+            {
+              "name": "Beklenen 200",
+              "originalRequest": {
+                "method": "POST",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/auth/login",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "auth",
+                    "login"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"eposta\": \"{{thirdStudentEmail}}\",\n  \"parola\": \"{{demoPassword}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "AccountController.login\n\nAccountService.login → AcademicUserRepository.findByEposta, BCrypt, JwtService.issue\n\ngiris_gecmisi ve kullanici_oturum; mevcut profil ve roller okunur."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"accessToken\": \"<oturuma özgü JWT>\",\n  \"tokenType\": \"Bearer\",\n  \"expiresAt\": \"2026-12-13T12:02:00Z\",\n  \"kullanici\": {\n    \"kullanici_id\": 6,\n    \"roller\": [\n      \"OGRENCI\"\n    ]\n  }\n}",
+              "_postman_previewlanguage": "json"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    const result = pm.response.json();",
+                  "    const thirdStudentToken = result?.accessToken;",
+                  "    const thirdStudentId = result?.kullanici?.kullanici_id;",
+                  "    if (thirdStudentToken != null) pm.environment.set(\"thirdStudentToken\", String(thirdStudentToken));",
+                  "    if (thirdStudentId != null) pm.environment.set(\"thirdStudentId\", String(thirdStudentId));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Canlı sunum",
+      "item": [
+        {
+          "name": "Anket oluştur",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{teacherToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/polls",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "polls"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"acilanDersId\": {{acilanDersId}},\n  \"question\": \"Sunum hangi gün olsun?\",\n  \"description\": \"Canlı oylama\",\n  \"expiresAt\": \"{{pollExpiryUtc}}\",\n  \"options\": [\n    \"Pazartesi\",\n    \"Salı\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "PollController.create\n\nPollService.createPoll → AcademicLookup.isInstructorOrRepresentative → PollRepository.save\n\nanket ve anket_secenek INSERT; seçenek sırası ve benzersizliği."
+          },
+          "response": [
+            {
+              "name": "Beklenen 201",
+              "originalRequest": {
+                "method": "POST",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{teacherToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/polls",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "polls"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"acilanDersId\": {{acilanDersId}},\n  \"question\": \"Sunum hangi gün olsun?\",\n  \"description\": \"Canlı oylama\",\n  \"expiresAt\": \"{{pollExpiryUtc}}\",\n  \"options\": [\n    \"Pazartesi\",\n    \"Salı\"\n  ]\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "PollController.create\n\nPollService.createPoll → AcademicLookup.isInstructorOrRepresentative → PollRepository.save\n\nanket ve anket_secenek INSERT; seçenek sırası ve benzersizliği."
+              },
+              "status": "Created",
+              "code": 201,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Anket oluşturuldu\",\n  \"data\": {\n    \"id\": 41,\n    \"acilanDersId\": 1,\n    \"question\": \"Sunum hangi gün olsun?\",\n    \"description\": \"Canlı oylama\",\n    \"createdBy\": 2,\n    \"createdAt\": \"2026-12-13T12:00:00Z\",\n    \"expiresAt\": \"2026-12-13T12:02:00Z\",\n    \"active\": true,\n    \"options\": [\n      {\n        \"id\": 82,\n        \"text\": \"Pazartesi\"\n      },\n      {\n        \"id\": 83,\n        \"text\": \"Salı\"\n      }\n    ]\n  },\n  \"timestamp\": \"2026-12-13T12:00:00Z\"\n}",
+              "_postman_previewlanguage": "json"
+            }
+          ],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.environment.set(\"pollExpiryUtc\", new Date(Date.now() + 300000).toISOString());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "    const result = pm.response.json();",
+                  "    const anketId = result?.data?.id;",
+                  "    const secenekId = result?.data?.options?.[0]?.id;",
+                  "    if (anketId != null) pm.environment.set(\"anketId\", String(anketId));",
+                  "    if (secenekId != null) pm.environment.set(\"secenekId\", String(secenekId));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Ders anketlerini listele",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/polls?acilanDersId={{acilanDersId}}&activeOnly=true",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "polls"
+              ],
+              "query": [
+                {
+                  "key": "acilanDersId",
+                  "value": "{{acilanDersId}}"
+                },
+                {
+                  "key": "activeOnly",
+                  "value": "true"
+                }
+              ]
+            },
+            "description": "PollController.list\n\nPollService.listPolls → PollRepository; uygulamada ders erişim filtresi\n\nanket ve anket_secenek salt okuma."
+          },
+          "response": [
+            {
+              "name": "Beklenen 200",
+              "originalRequest": {
+                "method": "GET",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{studentToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/polls?acilanDersId={{acilanDersId}}&activeOnly=true",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "polls"
+                  ],
+                  "query": [
+                    {
+                      "key": "acilanDersId",
+                      "value": "{{acilanDersId}}"
+                    },
+                    {
+                      "key": "activeOnly",
+                      "value": "true"
+                    }
+                  ]
+                },
+                "description": "PollController.list\n\nPollService.listPolls → PollRepository; uygulamada ders erişim filtresi\n\nanket ve anket_secenek salt okuma."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"data\": [\n    {\n      \"id\": 41,\n      \"acilanDersId\": 1,\n      \"question\": \"Sunum hangi gün olsun?\",\n      \"description\": \"Canlı oylama\",\n      \"createdBy\": 2,\n      \"createdAt\": \"2026-12-13T12:00:00Z\",\n      \"expiresAt\": \"2026-12-13T12:02:00Z\",\n      \"active\": true,\n      \"options\": [\n        {\n          \"id\": 82,\n          \"text\": \"Pazartesi\"\n        },\n        {\n          \"id\": 83,\n          \"text\": \"Salı\"\n        }\n      ]\n    }\n  ],\n  \"timestamp\": \"2026-12-13T12:00:00Z\"\n}",
+              "_postman_previewlanguage": "json"
+            }
+          ]
+        },
+        {
+          "name": "Ankette oy kullan",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/polls/{{anketId}}/votes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "polls",
+                "{{anketId}}",
+                "votes"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"optionId\": {{secenekId}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "PollController.vote\n\nPollService.vote → PollRepository.findForUpdate → PollEligibilityChain.verify → PollVoteRepository.saveAndFlush\n\nanket satırı kilitlenir; anket_oy INSERT. Bileşik FK ve UNIQUE."
+          },
+          "response": [
+            {
+              "name": "Beklenen 201",
+              "originalRequest": {
+                "method": "POST",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{studentToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/polls/{{anketId}}/votes",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "polls",
+                    "{{anketId}}",
+                    "votes"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"optionId\": {{secenekId}}\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "PollController.vote\n\nPollService.vote → PollRepository.findForUpdate → PollEligibilityChain.verify → PollVoteRepository.saveAndFlush\n\nanket satırı kilitlenir; anket_oy INSERT. Bileşik FK ve UNIQUE."
+              },
+              "status": "Created",
+              "code": 201,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Oyunuz kaydedildi\",\n  \"timestamp\": \"2026-12-13T12:00:00Z\"\n}",
+              "_postman_previewlanguage": "json"
+            }
+          ]
+        },
+        {
+          "name": "İkinci oy reddi",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/polls/{{anketId}}/votes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "polls",
+                "{{anketId}}",
+                "votes"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"optionId\": {{secenekId}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "PollController.vote\n\nPollService.vote → PollRepository.findForUpdate → PollEligibilityChain.verify → PollVoteRepository.saveAndFlush\n\nanket satırı kilitlenir; anket_oy INSERT. Bileşik FK ve UNIQUE."
+          },
+          "response": [
+            {
+              "name": "Beklenen 422",
+              "originalRequest": {
+                "method": "POST",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{studentToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/polls/{{anketId}}/votes",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "polls",
+                    "{{anketId}}",
+                    "votes"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"optionId\": {{secenekId}}\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "PollController.vote\n\nPollService.vote → PollRepository.findForUpdate → PollEligibilityChain.verify → PollVoteRepository.saveAndFlush\n\nanket satırı kilitlenir; anket_oy INSERT. Bileşik FK ve UNIQUE."
+              },
+              "status": "Unprocessable Entity",
+              "code": 422,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"message\": \"Bu ankette zaten oy kullandınız.\",\n  \"data\": {\n    \"code\": \"ALREADY_VOTED\"\n  },\n  \"timestamp\": \"2026-12-13T12:00:00Z\"\n}",
+              "_postman_previewlanguage": "json"
+            }
+          ]
+        },
+        {
+          "name": "Anket sonuçlarını getir",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/polls/{{anketId}}/results",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "polls",
+                "{{anketId}}",
+                "results"
+              ]
+            },
+            "description": "PollController.results\n\nPollService.getResults → PollVoteRepository.countVotesByOption; Java toplam ve yüzdeler\n\nanket_secenek ve anket_oy okunur. Boş seçeneğin sayısı ve yüzdesi sıfır."
+          },
+          "response": [
+            {
+              "name": "Beklenen 200",
+              "originalRequest": {
+                "method": "GET",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{studentToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/polls/{{anketId}}/results",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "polls",
+                    "{{anketId}}",
+                    "results"
+                  ]
+                },
+                "description": "PollController.results\n\nPollService.getResults → PollVoteRepository.countVotesByOption; Java toplam ve yüzdeler\n\nanket_secenek ve anket_oy okunur. Boş seçeneğin sayısı ve yüzdesi sıfır."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"data\": {\n    \"pollId\": 41,\n    \"question\": \"Sunum hangi gün olsun?\",\n    \"totalVotes\": 1,\n    \"results\": [\n      {\n        \"optionId\": 82,\n        \"text\": \"Pazartesi\",\n        \"voteCount\": 1,\n        \"percentage\": 100\n      },\n      {\n        \"optionId\": 83,\n        \"text\": \"Salı\",\n        \"voteCount\": 0,\n        \"percentage\": 0\n      }\n    ]\n  },\n  \"timestamp\": \"2026-12-13T12:00:00Z\"\n}",
+              "_postman_previewlanguage": "json"
+            }
+          ]
+        },
+        {
+          "name": "Anketi kapat veya sürenin dolmasını bekle",
+          "request": {
+            "method": "PATCH",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{teacherToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/polls/{{anketId}}/close",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "polls",
+                "{{anketId}}",
+                "close"
+              ]
+            },
+            "description": "PollController.close\n\nPollService.closePoll → PollRepository.findForUpdate → Poll.close\n\nanket.bitis_zamani oylamaya kapalı hale gelir."
+          },
+          "response": [
+            {
+              "name": "Beklenen 200",
+              "originalRequest": {
+                "method": "PATCH",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{teacherToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/polls/{{anketId}}/close",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "polls",
+                    "{{anketId}}",
+                    "close"
+                  ]
+                },
+                "description": "PollController.close\n\nPollService.closePoll → PollRepository.findForUpdate → Poll.close\n\nanket.bitis_zamani oylamaya kapalı hale gelir."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Anket kapatıldı\",\n  \"data\": {\n    \"id\": 41,\n    \"acilanDersId\": 1,\n    \"question\": \"Sunum hangi gün olsun?\",\n    \"description\": \"Canlı oylama\",\n    \"createdBy\": 2,\n    \"createdAt\": \"2026-12-13T12:00:00Z\",\n    \"expiresAt\": \"2026-12-13T12:02:00Z\",\n    \"active\": false,\n    \"options\": [\n      {\n        \"id\": 82,\n        \"text\": \"Pazartesi\"\n      },\n      {\n        \"id\": 83,\n        \"text\": \"Salı\"\n      }\n    ]\n  },\n  \"timestamp\": \"2026-12-13T12:00:00Z\"\n}",
+              "_postman_previewlanguage": "json"
+            }
+          ]
+        },
+        {
+          "name": "Süresi dolan ankette oy reddi",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/polls/{{anketId}}/votes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "polls",
+                "{{anketId}}",
+                "votes"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"optionId\": {{secenekId}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "PollController.vote\n\nPollService.vote → PollRepository.findForUpdate → PollEligibilityChain.verify → PollVoteRepository.saveAndFlush\n\nanket satırı kilitlenir; anket_oy INSERT. Bileşik FK ve UNIQUE.\n\nSürenin geçmesini bekle veya bir önceki kapatma isteğini gönder. Süre halkası çift oy halkasından önce çalışır."
+          },
+          "response": [
+            {
+              "name": "Beklenen 422",
+              "originalRequest": {
+                "method": "POST",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{studentToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/polls/{{anketId}}/votes",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "polls",
+                    "{{anketId}}",
+                    "votes"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"optionId\": {{secenekId}}\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "PollController.vote\n\nPollService.vote → PollRepository.findForUpdate → PollEligibilityChain.verify → PollVoteRepository.saveAndFlush\n\nanket satırı kilitlenir; anket_oy INSERT. Bileşik FK ve UNIQUE.\n\nSürenin geçmesini bekle veya bir önceki kapatma isteğini gönder. Süre halkası çift oy halkasından önce çalışır."
+              },
+              "status": "Unprocessable Entity",
+              "code": 422,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"message\": \"Bu anket oylamaya kapalıdır.\",\n  \"data\": {\n    \"code\": \"POLL_CLOSED\"\n  },\n  \"timestamp\": \"2026-12-13T12:00:00Z\"\n}",
+              "_postman_previewlanguage": "json"
+            }
+          ]
+        },
+        {
+          "name": "İstek oluştur",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/requests",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "requests"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"acilanDersId\": {{acilanDersId}},\n  \"type\": \"REQUEST\",\n  \"subject\": \"Örnek UML talebi\",\n  \"description\": \"Bir sınıf diyagramı örneği paylaşabilir misiniz?\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "StudentRequestController.create\n\nStudentRequestService.create → StudentRequestRepository.save ve RequestStatusHistoryRepository.save\n\ntalep INSERT ve ilk talep_durum_gecmis INSERT birlikte."
+          },
+          "response": [
+            {
+              "name": "Beklenen 201",
+              "originalRequest": {
+                "method": "POST",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{studentToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/requests",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "requests"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"acilanDersId\": {{acilanDersId}},\n  \"type\": \"REQUEST\",\n  \"subject\": \"Örnek UML talebi\",\n  \"description\": \"Bir sınıf diyagramı örneği paylaşabilir misiniz?\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "StudentRequestController.create\n\nStudentRequestService.create → StudentRequestRepository.save ve RequestStatusHistoryRepository.save\n\ntalep INSERT ve ilk talep_durum_gecmis INSERT birlikte."
+              },
+              "status": "Created",
+              "code": 201,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Talebiniz alındı\",\n  \"data\": {\n    \"id\": 51,\n    \"acilanDersId\": 1,\n    \"studentId\": 4,\n    \"type\": \"REQUEST\",\n    \"subject\": \"Örnek UML talebi\",\n    \"description\": \"Bir sınıf diyagramı örneği paylaşabilir misiniz?\",\n    \"status\": \"SUBMITTED\",\n    \"createdAt\": \"2026-12-13T12:00:00Z\",\n    \"updatedAt\": \"2026-12-13T12:00:00Z\"\n  },\n  \"timestamp\": \"2026-12-13T12:00:00Z\"\n}",
+              "_postman_previewlanguage": "json"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "    const result = pm.response.json();",
+                  "    const talepId = result?.data?.id;",
+                  "    if (talepId != null) pm.environment.set(\"talepId\", String(talepId));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Şikâyet oluştur",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/requests",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "requests"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"acilanDersId\": {{acilanDersId}},\n  \"type\": \"COMPLAINT\",\n  \"subject\": \"Duyuru geri bildirimi\",\n  \"description\": \"Bir sınıf diyagramı örneği paylaşabilir misiniz?\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "StudentRequestController.create\n\nStudentRequestService.create → StudentRequestRepository.save ve RequestStatusHistoryRepository.save\n\ntalep INSERT ve ilk talep_durum_gecmis INSERT birlikte."
+          },
+          "response": [
+            {
+              "name": "Beklenen 201",
+              "originalRequest": {
+                "method": "POST",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{studentToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/requests",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "requests"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"acilanDersId\": {{acilanDersId}},\n  \"type\": \"COMPLAINT\",\n  \"subject\": \"Duyuru geri bildirimi\",\n  \"description\": \"Bir sınıf diyagramı örneği paylaşabilir misiniz?\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "StudentRequestController.create\n\nStudentRequestService.create → StudentRequestRepository.save ve RequestStatusHistoryRepository.save\n\ntalep INSERT ve ilk talep_durum_gecmis INSERT birlikte."
+              },
+              "status": "Created",
+              "code": 201,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Talebiniz alındı\",\n  \"data\": {\n    \"id\": 52,\n    \"acilanDersId\": 1,\n    \"studentId\": 4,\n    \"type\": \"COMPLAINT\",\n    \"subject\": \"Duyuru geri bildirimi\",\n    \"description\": \"Bir sınıf diyagramı örneği paylaşabilir misiniz?\",\n    \"status\": \"SUBMITTED\",\n    \"createdAt\": \"2026-12-13T12:00:00Z\",\n    \"updatedAt\": \"2026-12-13T12:00:00Z\"\n  },\n  \"timestamp\": \"2026-12-13T12:00:00Z\"\n}",
+              "_postman_previewlanguage": "json"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "    const result = pm.response.json();",
+                  "    const sikayetId = result?.data?.id;",
+                  "    if (sikayetId != null) pm.environment.set(\"sikayetId\", String(sikayetId));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Geçersiz State geçişini dene",
+          "request": {
+            "method": "PATCH",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{teacherToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/requests/{{talepId}}/status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "requests",
+                "{{talepId}}",
+                "status"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"RESOLVED\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "StudentRequestController.updateStatus\n\nStudentRequestService.updateStatus → StudentRequestRepository.findForUpdate → StudentRequest.changeStatus → RequestState.transitionTo\n\nGeçerliyse talep UPDATE ve talep_durum_gecmis INSERT. Hatalı geçişte ikisi de değişmez."
+          },
+          "response": [
+            {
+              "name": "Beklenen 422",
+              "originalRequest": {
+                "method": "PATCH",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{teacherToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/requests/{{talepId}}/status",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "requests",
+                    "{{talepId}}",
+                    "status"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"status\": \"RESOLVED\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "StudentRequestController.updateStatus\n\nStudentRequestService.updateStatus → StudentRequestRepository.findForUpdate → StudentRequest.changeStatus → RequestState.transitionTo\n\nGeçerliyse talep UPDATE ve talep_durum_gecmis INSERT. Hatalı geçişte ikisi de değişmez."
+              },
+              "status": "Unprocessable Entity",
+              "code": 422,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"message\": \"Geçersiz durum geçişi: SUBMITTED -> RESOLVED\",\n  \"data\": {\n    \"code\": \"INVALID_STATE_TRANSITION\"\n  },\n  \"timestamp\": \"2026-12-13T12:00:00Z\"\n}",
+              "_postman_previewlanguage": "json"
+            }
+          ]
+        },
+        {
+          "name": "Talebi incelemeye al",
+          "request": {
+            "method": "PATCH",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{teacherToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/requests/{{talepId}}/status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "requests",
+                "{{talepId}}",
+                "status"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"IN_REVIEW\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "StudentRequestController.updateStatus\n\nStudentRequestService.updateStatus → StudentRequestRepository.findForUpdate → StudentRequest.changeStatus → RequestState.transitionTo\n\nGeçerliyse talep UPDATE ve talep_durum_gecmis INSERT. Hatalı geçişte ikisi de değişmez."
+          },
+          "response": [
+            {
+              "name": "Beklenen 200",
+              "originalRequest": {
+                "method": "PATCH",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{teacherToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/requests/{{talepId}}/status",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "requests",
+                    "{{talepId}}",
+                    "status"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"status\": \"IN_REVIEW\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "StudentRequestController.updateStatus\n\nStudentRequestService.updateStatus → StudentRequestRepository.findForUpdate → StudentRequest.changeStatus → RequestState.transitionTo\n\nGeçerliyse talep UPDATE ve talep_durum_gecmis INSERT. Hatalı geçişte ikisi de değişmez."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Talep durumu güncellendi\",\n  \"data\": {\n    \"id\": 51,\n    \"acilanDersId\": 1,\n    \"studentId\": 4,\n    \"type\": \"REQUEST\",\n    \"subject\": \"Örnek UML talebi\",\n    \"description\": \"Bir sınıf diyagramı örneği paylaşabilir misiniz?\",\n    \"status\": \"IN_REVIEW\",\n    \"createdAt\": \"2026-12-13T12:00:00Z\",\n    \"updatedAt\": \"2026-12-13T12:00:00Z\"\n  },\n  \"timestamp\": \"2026-12-13T12:00:00Z\"\n}",
+              "_postman_previewlanguage": "json"
+            }
+          ]
+        },
+        {
+          "name": "Talebi çözüldü yap",
+          "request": {
+            "method": "PATCH",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{teacherToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/requests/{{talepId}}/status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "requests",
+                "{{talepId}}",
+                "status"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"RESOLVED\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "StudentRequestController.updateStatus\n\nStudentRequestService.updateStatus → StudentRequestRepository.findForUpdate → StudentRequest.changeStatus → RequestState.transitionTo\n\nGeçerliyse talep UPDATE ve talep_durum_gecmis INSERT. Hatalı geçişte ikisi de değişmez."
+          },
+          "response": [
+            {
+              "name": "Beklenen 200",
+              "originalRequest": {
+                "method": "PATCH",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{teacherToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/requests/{{talepId}}/status",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "requests",
+                    "{{talepId}}",
+                    "status"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"status\": \"RESOLVED\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "StudentRequestController.updateStatus\n\nStudentRequestService.updateStatus → StudentRequestRepository.findForUpdate → StudentRequest.changeStatus → RequestState.transitionTo\n\nGeçerliyse talep UPDATE ve talep_durum_gecmis INSERT. Hatalı geçişte ikisi de değişmez."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Talep durumu güncellendi\",\n  \"data\": {\n    \"id\": 51,\n    \"acilanDersId\": 1,\n    \"studentId\": 4,\n    \"type\": \"REQUEST\",\n    \"subject\": \"Örnek UML talebi\",\n    \"description\": \"Bir sınıf diyagramı örneği paylaşabilir misiniz?\",\n    \"status\": \"RESOLVED\",\n    \"createdAt\": \"2026-12-13T12:00:00Z\",\n    \"updatedAt\": \"2026-12-13T12:00:00Z\"\n  },\n  \"timestamp\": \"2026-12-13T12:00:00Z\"\n}",
+              "_postman_previewlanguage": "json"
+            }
+          ]
+        },
+        {
+          "name": "Talebin geçmişini göster",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/requests/{{talepId}}/history",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "requests",
+                "{{talepId}}",
+                "history"
+              ]
+            },
+            "description": "StudentRequestController.history\n\nStudentRequestService.getHistory → RequestStatusHistoryRepository.findByRequestIdOrderByChangedAtAscIdAsc\n\ntalep_durum_gecmis salt okuma."
+          },
+          "response": [
+            {
+              "name": "Beklenen 200",
+              "originalRequest": {
+                "method": "GET",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{studentToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/requests/{{talepId}}/history",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "requests",
+                    "{{talepId}}",
+                    "history"
+                  ]
+                },
+                "description": "StudentRequestController.history\n\nStudentRequestService.getHistory → RequestStatusHistoryRepository.findByRequestIdOrderByChangedAtAscIdAsc\n\ntalep_durum_gecmis salt okuma."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"data\": [\n    {\n      \"id\": 71,\n      \"oldStatus\": null,\n      \"newStatus\": \"SUBMITTED\",\n      \"changedBy\": 4,\n      \"changedAt\": \"2026-12-13T12:00:00Z\"\n    },\n    {\n      \"id\": 72,\n      \"oldStatus\": \"SUBMITTED\",\n      \"newStatus\": \"IN_REVIEW\",\n      \"changedBy\": 2,\n      \"changedAt\": \"2026-12-13T12:00:00Z\"\n    },\n    {\n      \"id\": 73,\n      \"oldStatus\": \"IN_REVIEW\",\n      \"newStatus\": \"RESOLVED\",\n      \"changedBy\": 2,\n      \"changedAt\": \"2026-12-13T12:00:00Z\"\n    }\n  ],\n  \"timestamp\": \"2026-12-13T12:00:00Z\"\n}",
+              "_postman_previewlanguage": "json"
+            }
+          ]
+        },
+        {
+          "name": "Üçüncü öğrenciyi demo derse kaydet",
+          "request": {
+            "method": "PUT",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/academic/offerings/{{acilanDersId}}/students/{{thirdStudentId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "academic",
+                "offerings",
+                "{{acilanDersId}}",
+                "students",
+                "{{thirdStudentId}}"
+              ]
+            },
+            "description": "CourseController.enroll\n\nCourseService.enrollment → CatalogRepository.update\n\nsp_ogrenci_ders_kaydi; ogrenci_ders_kayit ve geçmiş trigger.\n\nKoleksiyondaki üçüncü öğrenci girişini bu isteğin önünde çalıştır."
+          },
+          "response": [
+            {
+              "name": "Beklenen 200",
+              "originalRequest": {
+                "method": "PUT",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/academic/offerings/{{acilanDersId}}/students/{{thirdStudentId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "academic",
+                    "offerings",
+                    "{{acilanDersId}}",
+                    "students",
+                    "{{thirdStudentId}}"
+                  ]
+                },
+                "description": "CourseController.enroll\n\nCourseService.enrollment → CatalogRepository.update\n\nsp_ogrenci_ders_kaydi; ogrenci_ders_kayit ve geçmiş trigger.\n\nKoleksiyondaki üçüncü öğrenci girişini bu isteğin önünde çalıştır."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [],
+              "body": "",
+              "_postman_previewlanguage": "json"
+            }
+          ]
+        },
+        {
+          "name": "İki kişilik proje ekibi oluştur",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/teams",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "teams"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"acilanDersId\": {{acilanDersId}},\n  \"name\": \"{{teamName}}\",\n  \"quota\": 2\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "ProjectTeamController.create\n\nProjectTeamService.createTeam → TeamDirector.buildCustomTeam → StandardTeamBuilder → ProjectTeamRepository.save\n\nproje_ekip ve lider olan proje_ekip_uye satırı INSERT.\n\nÖğrenci önceki bir denemede bu derste takım kurduysa eski takımı sil veya boş sunum veri tabanı kullan."
+          },
+          "response": [
+            {
+              "name": "Beklenen 201",
+              "originalRequest": {
+                "method": "POST",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{studentToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/teams",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "teams"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"acilanDersId\": {{acilanDersId}},\n  \"name\": \"{{teamName}}\",\n  \"quota\": 2\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "ProjectTeamController.create\n\nProjectTeamService.createTeam → TeamDirector.buildCustomTeam → StandardTeamBuilder → ProjectTeamRepository.save\n\nproje_ekip ve lider olan proje_ekip_uye satırı INSERT.\n\nÖğrenci önceki bir denemede bu derste takım kurduysa eski takımı sil veya boş sunum veri tabanı kullan."
+              },
+              "status": "Created",
+              "code": 201,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Takım oluşturuldu\",\n  \"data\": {\n    \"id\": 61,\n    \"acilanDersId\": 1,\n    \"name\": \"Canlı sunum takımı\",\n    \"leaderId\": 4,\n    \"quota\": 2,\n    \"memberCount\": 1,\n    \"remainingSlots\": 1,\n    \"full\": false,\n    \"createdAt\": \"2026-12-13T12:00:00Z\",\n    \"members\": [\n      {\n        \"id\": 75,\n        \"studentId\": 4,\n        \"role\": \"LEADER\",\n        \"joinedAt\": \"2026-12-13T12:00:00Z\"\n      }\n    ]\n  },\n  \"timestamp\": \"2026-12-13T12:00:00Z\"\n}",
+              "_postman_previewlanguage": "json"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "    const result = pm.response.json();",
+                  "    const ekipId = result?.data?.id;",
+                  "    if (ekipId != null) pm.environment.set(\"ekipId\", String(ekipId));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Üçüncü öğrenciyi takıma ekle",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/teams/{{ekipId}}/members",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "teams",
+                "{{ekipId}}",
+                "members"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"studentId\": {{thirdStudentId}},\n  \"role\": \"MEMBER\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "ProjectTeamController.addMember\n\nProjectTeamService.addMember → ProjectTeamRepository.findForUpdate → AcademicLookup / TeamMemberRepository, ProjectTeam.addMember\n\nproje_ekip satırı kilitlenir; proje_ekip_uye INSERT."
+          },
+          "response": [
+            {
+              "name": "Beklenen 201",
+              "originalRequest": {
+                "method": "POST",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{studentToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/teams/{{ekipId}}/members",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "teams",
+                    "{{ekipId}}",
+                    "members"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"studentId\": {{thirdStudentId}},\n  \"role\": \"MEMBER\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "ProjectTeamController.addMember\n\nProjectTeamService.addMember → ProjectTeamRepository.findForUpdate → AcademicLookup / TeamMemberRepository, ProjectTeam.addMember\n\nproje_ekip satırı kilitlenir; proje_ekip_uye INSERT."
+              },
+              "status": "Created",
+              "code": 201,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Üye eklendi\",\n  \"data\": {\n    \"id\": 61,\n    \"acilanDersId\": 1,\n    \"name\": \"Canlı sunum takımı\",\n    \"leaderId\": 4,\n    \"quota\": 2,\n    \"memberCount\": 2,\n    \"remainingSlots\": 0,\n    \"full\": true,\n    \"createdAt\": \"2026-12-13T12:00:00Z\",\n    \"members\": [\n      {\n        \"id\": 75,\n        \"studentId\": 4,\n        \"role\": \"LEADER\",\n        \"joinedAt\": \"2026-12-13T12:00:00Z\"\n      },\n      {\n        \"id\": 76,\n        \"studentId\": 6,\n        \"role\": \"MEMBER\",\n        \"joinedAt\": \"2026-12-13T12:00:00Z\"\n      }\n    ]\n  },\n  \"timestamp\": \"2026-12-13T12:00:00Z\"\n}",
+              "_postman_previewlanguage": "json"
+            }
+          ]
+        },
+        {
+          "name": "Ekip kontenjanını göster",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/teams/{{ekipId}}/quota",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "teams",
+                "{{ekipId}}",
+                "quota"
+              ]
+            },
+            "description": "ProjectTeamController.quota\n\nProjectTeamService.getQuota → ProjectTeamRepository.findWithMembersById\n\nproje_ekip ve üyeler salt okunur."
+          },
+          "response": [
+            {
+              "name": "Beklenen 200",
+              "originalRequest": {
+                "method": "GET",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{studentToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/teams/{{ekipId}}/quota",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "teams",
+                    "{{ekipId}}",
+                    "quota"
+                  ]
+                },
+                "description": "ProjectTeamController.quota\n\nProjectTeamService.getQuota → ProjectTeamRepository.findWithMembersById\n\nproje_ekip ve üyeler salt okunur."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"data\": {\n    \"teamId\": 61,\n    \"quota\": 2,\n    \"memberCount\": 2,\n    \"remainingSlots\": 0,\n    \"full\": true\n  },\n  \"timestamp\": \"2026-12-13T12:00:00Z\"\n}",
+              "_postman_previewlanguage": "json"
+            }
+          ]
+        },
+        {
+          "name": "Dolu ekibe üye ekleme reddi",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/teams/{{ekipId}}/members",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "teams",
+                "{{ekipId}}",
+                "members"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"studentId\": {{ogrenci2Id}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "ProjectTeamController.addMember\n\nProjectTeamService.addMember → ProjectTeamRepository.findForUpdate → AcademicLookup / TeamMemberRepository, ProjectTeam.addMember\n\nproje_ekip satırı kilitlenir; proje_ekip_uye INSERT.\n\nÖnce ikinci öğrenci girişinden ogrenci2Id değişkenini doldur."
+          },
+          "response": [
+            {
+              "name": "Beklenen 422",
+              "originalRequest": {
+                "method": "POST",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{studentToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/teams/{{ekipId}}/members",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "teams",
+                    "{{ekipId}}",
+                    "members"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"studentId\": {{ogrenci2Id}}\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "ProjectTeamController.addMember\n\nProjectTeamService.addMember → ProjectTeamRepository.findForUpdate → AcademicLookup / TeamMemberRepository, ProjectTeam.addMember\n\nproje_ekip satırı kilitlenir; proje_ekip_uye INSERT.\n\nÖnce ikinci öğrenci girişinden ogrenci2Id değişkenini doldur."
+              },
+              "status": "Unprocessable Entity",
+              "code": 422,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"message\": \"Takım kontenjanı doldu (kontenjan: 2, üye: 2).\",\n  \"data\": {\n    \"code\": \"TEAM_QUOTA_FULL\"\n  },\n  \"timestamp\": \"2026-12-13T12:00:00Z\"\n}",
+              "_postman_previewlanguage": "json"
+            }
+          ]
+        },
+        {
+          "name": "Öğrenciyi ekipten çıkar",
+          "request": {
+            "method": "DELETE",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/teams/{{ekipId}}/members/{{thirdStudentId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "teams",
+                "{{ekipId}}",
+                "members",
+                "{{thirdStudentId}}"
+              ]
+            },
+            "description": "ProjectTeamController.removeMember\n\nProjectTeamService.removeMember → ProjectTeamRepository.findForUpdate / TeamMemberRepository\n\nproje_ekip_uye DELETE, lider korunur."
+          },
+          "response": [
+            {
+              "name": "Beklenen 200",
+              "originalRequest": {
+                "method": "DELETE",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{studentToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/teams/{{ekipId}}/members/{{thirdStudentId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "teams",
+                    "{{ekipId}}",
+                    "members",
+                    "{{thirdStudentId}}"
+                  ]
+                },
+                "description": "ProjectTeamController.removeMember\n\nProjectTeamService.removeMember → ProjectTeamRepository.findForUpdate / TeamMemberRepository\n\nproje_ekip_uye DELETE, lider korunur."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Üye çıkarıldı\",\n  \"data\": {\n    \"id\": 61,\n    \"acilanDersId\": 1,\n    \"name\": \"Canlı sunum takımı\",\n    \"leaderId\": 4,\n    \"quota\": 2,\n    \"memberCount\": 1,\n    \"remainingSlots\": 1,\n    \"full\": false,\n    \"createdAt\": \"2026-12-13T12:00:00Z\",\n    \"members\": [\n      {\n        \"id\": 75,\n        \"studentId\": 4,\n        \"role\": \"LEADER\",\n        \"joinedAt\": \"2026-12-13T12:00:00Z\"\n      }\n    ]\n  },\n  \"timestamp\": \"2026-12-13T12:00:00Z\"\n}",
+              "_postman_previewlanguage": "json"
+            }
+          ]
+        },
+        {
+          "name": "Sunum ekibini sil",
+          "request": {
+            "method": "DELETE",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/teams/{{ekipId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "teams",
+                "{{ekipId}}"
+              ]
+            },
+            "description": "ProjectTeamController.delete\n\nProjectTeamService.deleteTeam → ProjectTeamRepository.findForUpdate/delete\n\nproje_ekip ve ilişkili üyeler kaldırılır."
+          },
+          "response": [
+            {
+              "name": "Beklenen 200",
+              "originalRequest": {
+                "method": "DELETE",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{studentToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/teams/{{ekipId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "teams",
+                    "{{ekipId}}"
+                  ]
+                },
+                "description": "ProjectTeamController.delete\n\nProjectTeamService.deleteTeam → ProjectTeamRepository.findForUpdate/delete\n\nproje_ekip ve ilişkili üyeler kaldırılır."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Takım silindi\",\n  \"timestamp\": \"2026-12-13T12:00:00Z\"\n}",
+              "_postman_previewlanguage": "json"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

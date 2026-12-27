@@ -1,0 +1,36 @@
+@startuml
+!pragma layout smetana
+skinparam backgroundColor white
+skinparam defaultFontName Arial
+skinparam classBackgroundColor #EDF5FF
+skinparam classBorderColor #315E89
+skinparam ArrowColor #315E89
+skinparam packageBorderColor #315E89
+left to right direction
+actor Öğrenci as O
+actor Akademisyen as A
+actor Admin as Y
+rectangle "Sanal Temsilcim" {
+  usecase "Giriş ve profil" as G
+  usecase "Anonim soru" as S
+  usecase "Benzerlik kontrolü" as B
+  usecase "Oy, ekip ve talep" as E
+  usecase "Belge ve bildirim" as D
+  usecase "Yanıt ve duyuru" as C
+  usecase "Oturum, anket ve materyal" as M
+  usecase "Kullanıcı, ders ve sınıf yönetimi" as R
+  usecase "Raporlar" as P
+}
+O --> G
+A --> G
+Y --> G
+O --> S
+S ..> B : <<include>>
+O --> E
+O --> D
+A --> C
+A --> M
+Y --> R
+Y --> P
+
+@enduml

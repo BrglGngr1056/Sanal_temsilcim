@@ -1,0 +1,1769 @@
+{
+  "info": {
+    "name": "Görev 1 — Communication",
+    "description": "Yerel örnek hesaplar ve canlı sunum istekleri. JWT’ler giriş yanıtından ortama taşınır.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "if (!pm.environment.get(\"runTag\")) {",
+          "    const tag = Date.now().toString(36);",
+          "    const dates = (ms) => new Date(ms).toISOString();",
+          "    const start = Date.now() + 3 * 86400000;",
+          "    const d = new Date();",
+          "    const data = {",
+          "        runTag: tag,",
+          "        questionTitle: \"Singleton kapsamı \" + tag,",
+          "        teamName: \"Canlı sunum ekibi \" + tag,",
+          "        newStudentNumber: \"SUNUM-\" + tag,",
+          "        newStudentEmail: \"sunum-\" + tag + \"@demo.example\",",
+          "        facultyName: \"Sunum Fakültesi \" + tag,",
+          "        departmentCode: (\"S\" + tag).toUpperCase(),",
+          "        courseCode: (\"D\" + tag).toUpperCase(),",
+          "        roomBuilding: \"Sunum Binası \" + tag,",
+          "        sunumYili: d.getUTCFullYear() + 1 + Math.floor(Math.random() * 400),",
+          "        todayUtc: dates(d.getTime()).slice(0,10),",
+          "        sessionStart: dates(start),",
+          "        sessionEnd: dates(start + 3600000),",
+          "        shiftedStart: dates(start + 86400000),",
+          "        shiftedEnd: dates(start + 90000000)",
+          "    };",
+          "    Object.entries(data).forEach(([key, value]) => pm.environment.set(key, String(value)));",
+          "}"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "Ortak hazırlık",
+      "item": [
+        {
+          "name": "Admin girişi",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"eposta\": \"{{adminEmail}}\",\n  \"parola\": \"{{demoPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "AccountController.login\n\nAccountService.login → AcademicUserRepository.findByEposta, BCrypt, JwtService.issue\n\ngiris_gecmisi ve kullanici_oturum; mevcut profil ve roller okunur."
+          },
+          "response": [
+            {
+              "name": "Beklenen 200",
+              "originalRequest": {
+                "method": "POST",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/auth/login",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "auth",
+                    "login"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"eposta\": \"{{adminEmail}}\",\n  \"parola\": \"{{demoPassword}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "AccountController.login\n\nAccountService.login → AcademicUserRepository.findByEposta, BCrypt, JwtService.issue\n\ngiris_gecmisi ve kullanici_oturum; mevcut profil ve roller okunur."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"accessToken\": \"<oturuma özgü JWT>\",\n  \"tokenType\": \"Bearer\",\n  \"expiresAt\": \"2026-12-13T12:02:00Z\",\n  \"kullanici\": {\n    \"kullanici_id\": 1,\n    \"roller\": [\n      \"ADMIN\"\n    ]\n  }\n}",
+              "_postman_previewlanguage": "json"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    const result = pm.response.json();",
+                  "    const adminToken = result?.accessToken;",
+                  "    const adminId = result?.kullanici?.kullanici_id;",
+                  "    if (adminToken != null) pm.environment.set(\"adminToken\", String(adminToken));",
+                  "    if (adminId != null) pm.environment.set(\"adminId\", String(adminId));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Akademisyen girişi",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"eposta\": \"{{teacherEmail}}\",\n  \"parola\": \"{{demoPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "AccountController.login\n\nAccountService.login → AcademicUserRepository.findByEposta, BCrypt, JwtService.issue\n\ngiris_gecmisi ve kullanici_oturum; mevcut profil ve roller okunur."
+          },
+          "response": [
+            {
+              "name": "Beklenen 200",
+              "originalRequest": {
+                "method": "POST",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/auth/login",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "auth",
+                    "login"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"eposta\": \"{{teacherEmail}}\",\n  \"parola\": \"{{demoPassword}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "AccountController.login\n\nAccountService.login → AcademicUserRepository.findByEposta, BCrypt, JwtService.issue\n\ngiris_gecmisi ve kullanici_oturum; mevcut profil ve roller okunur."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"accessToken\": \"<oturuma özgü JWT>\",\n  \"tokenType\": \"Bearer\",\n  \"expiresAt\": \"2026-12-13T12:02:00Z\",\n  \"kullanici\": {\n    \"kullanici_id\": 2,\n    \"roller\": [\n      \"AKADEMISYEN\"\n    ]\n  }\n}",
+              "_postman_previewlanguage": "json"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    const result = pm.response.json();",
+                  "    const teacherToken = result?.accessToken;",
+                  "    const akademisyenId = result?.kullanici?.kullanici_id;",
+                  "    if (teacherToken != null) pm.environment.set(\"teacherToken\", String(teacherToken));",
+                  "    if (akademisyenId != null) pm.environment.set(\"akademisyenId\", String(akademisyenId));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Öğrenci girişi",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"eposta\": \"{{studentEmail}}\",\n  \"parola\": \"{{demoPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "AccountController.login\n\nAccountService.login → AcademicUserRepository.findByEposta, BCrypt, JwtService.issue\n\ngiris_gecmisi ve kullanici_oturum; mevcut profil ve roller okunur."
+          },
+          "response": [
+            {
+              "name": "Beklenen 200",
+              "originalRequest": {
+                "method": "POST",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/auth/login",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "auth",
+                    "login"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"eposta\": \"{{studentEmail}}\",\n  \"parola\": \"{{demoPassword}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "AccountController.login\n\nAccountService.login → AcademicUserRepository.findByEposta, BCrypt, JwtService.issue\n\ngiris_gecmisi ve kullanici_oturum; mevcut profil ve roller okunur."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"accessToken\": \"<oturuma özgü JWT>\",\n  \"tokenType\": \"Bearer\",\n  \"expiresAt\": \"2026-12-13T12:02:00Z\",\n  \"kullanici\": {\n    \"kullanici_id\": 4,\n    \"roller\": [\n      \"OGRENCI\"\n    ]\n  }\n}",
+              "_postman_previewlanguage": "json"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    const result = pm.response.json();",
+                  "    const studentToken = result?.accessToken;",
+                  "    const ogrenciId = result?.kullanici?.kullanici_id;",
+                  "    if (studentToken != null) pm.environment.set(\"studentToken\", String(studentToken));",
+                  "    if (ogrenciId != null) pm.environment.set(\"ogrenciId\", String(ogrenciId));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Öğrencinin ders ve grup kimliğini al",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/academic/me/offerings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "academic",
+                "me",
+                "offerings"
+              ]
+            },
+            "description": "CourseController.myCourses\n\nCatalogRepository.rows; JWT kimliği ve ders/grup eşlemesi\n\nfn_aktif_ders_kaydi, acilan_ders, ders ve ders_grubu; salt okuma."
+          },
+          "response": [
+            {
+              "name": "Beklenen 200",
+              "originalRequest": {
+                "method": "GET",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{studentToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/academic/me/offerings",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "academic",
+                    "me",
+                    "offerings"
+                  ]
+                },
+                "description": "CourseController.myCourses\n\nCatalogRepository.rows; JWT kimliği ve ders/grup eşlemesi\n\nfn_aktif_ders_kaydi, acilan_ders, ders ve ders_grubu; salt okuma."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "[\n  {\n    \"acilan_ders_id\": 1,\n    \"ders_id\": 1,\n    \"donem_id\": 1,\n    \"akademisyen_id\": 2,\n    \"sube_kodu\": \"01\",\n    \"kontenjan\": 30,\n    \"sinif_id\": 1,\n    \"aktif_mi\": true,\n    \"grup_id\": 1,\n    \"ders_kodu\": \"YZM305\",\n    \"ders_adi\": \"Yazılım Tasarımı ve Mimarisi\"\n  }\n]",
+              "_postman_previewlanguage": "json"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    const result = pm.response.json();",
+                  "    const acilanDersId = result?.[0]?.acilan_ders_id;",
+                  "    const grupId = result?.[0]?.grup_id;",
+                  "    const seedDonemId = result?.[0]?.donem_id;",
+                  "    if (acilanDersId != null) pm.environment.set(\"acilanDersId\", String(acilanDersId));",
+                  "    if (grupId != null) pm.environment.set(\"grupId\", String(grupId));",
+                  "    if (seedDonemId != null) pm.environment.set(\"seedDonemId\", String(seedDonemId));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Canlı sunum",
+      "item": [
+        {
+          "name": "Normal soru oluştur",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/questions?onay=false",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "questions"
+              ],
+              "query": [
+                {
+                  "key": "onay",
+                  "value": "false"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"groupId\": {{grupId}},\n  \"title\": \"{{questionTitle}}\",\n  \"content\": \"Spring container başına kaç JwtService örneği yönetilir?\",\n  \"anonymous\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "QuestionController.createQuestion\n\nCommunicationFacade → QuestionService.createQuestion → QuestionRepository.save; Strategy benzerliği\n\nsoru INSERT; trg_soru_anonim_takma_ad."
+          },
+          "response": [
+            {
+              "name": "Beklenen 201",
+              "originalRequest": {
+                "method": "POST",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{studentToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/questions?onay=false",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "questions"
+                  ],
+                  "query": [
+                    {
+                      "key": "onay",
+                      "value": "false"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"groupId\": {{grupId}},\n  \"title\": \"{{questionTitle}}\",\n  \"content\": \"Spring container başına kaç JwtService örneği yönetilir?\",\n  \"anonymous\": false\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "QuestionController.createQuestion\n\nCommunicationFacade → QuestionService.createQuestion → QuestionRepository.save; Strategy benzerliği\n\nsoru INSERT; trg_soru_anonim_takma_ad."
+              },
+              "status": "Created",
+              "code": 201,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"id\": 21,\n  \"groupId\": 1,\n  \"title\": \"Singleton kapsamı\",\n  \"content\": \"Spring container başına kaç JwtService örneği yönetilir?\",\n  \"anonymous\": false,\n  \"createdAt\": \"2026-12-13T12:00:00Z\",\n  \"userId\": 4\n}",
+              "_postman_previewlanguage": "json"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "    const result = pm.response.json();",
+                  "    const soruId = result?.id;",
+                  "    if (soruId != null) pm.environment.set(\"soruId\", String(soruId));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Benzer soru kontrolü",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/questions/similarity-check",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "questions",
+                "similarity-check"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"groupId\": {{grupId}},\n  \"content\": \"{{questionTitle}} Spring container başına kaç JwtService örneği yönetilir?\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "QuestionController.checkSimilar\n\nQuestionService.checkSimilarQuestions → QuestionRepository.findByGroupId → TextSimilarityStrategy\n\nsoru ve ders_grubu okunur; SQL fonksiyonu yerine Java Jaccard."
+          },
+          "response": [
+            {
+              "name": "Beklenen 200",
+              "originalRequest": {
+                "method": "POST",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{studentToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/questions/similarity-check",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "questions",
+                    "similarity-check"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"groupId\": {{grupId}},\n  \"content\": \"{{questionTitle}} Spring container başına kaç JwtService örneği yönetilir?\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "QuestionController.checkSimilar\n\nQuestionService.checkSimilarQuestions → QuestionRepository.findByGroupId → TextSimilarityStrategy\n\nsoru ve ders_grubu okunur; SQL fonksiyonu yerine Java Jaccard."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "[\n  {\n    \"id\": 21,\n    \"groupId\": 1,\n    \"title\": \"Singleton kapsamı\",\n    \"content\": \"Spring container başına kaç JwtService örneği yönetilir?\",\n    \"anonymous\": false,\n    \"createdAt\": \"2026-12-13T12:00:00Z\",\n    \"userId\": 4\n  }\n]",
+              "_postman_previewlanguage": "json"
+            }
+          ]
+        },
+        {
+          "name": "Benzer soru onayı reddi",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/questions?onay=false",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "questions"
+              ],
+              "query": [
+                {
+                  "key": "onay",
+                  "value": "false"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"groupId\": {{grupId}},\n  \"title\": \"{{questionTitle}}\",\n  \"content\": \"Spring container başına kaç JwtService örneği yönetilir?\",\n  \"anonymous\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "QuestionController.createQuestion\n\nCommunicationFacade → QuestionService.createQuestion → Strategy\n\nBenzerlik eşiği sağlanır; INSERT yapılmaz."
+          },
+          "response": [
+            {
+              "name": "Beklenen 409",
+              "originalRequest": {
+                "method": "POST",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{studentToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/questions?onay=false",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "questions"
+                  ],
+                  "query": [
+                    {
+                      "key": "onay",
+                      "value": "false"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"groupId\": {{grupId}},\n  \"title\": \"{{questionTitle}}\",\n  \"content\": \"Spring container başına kaç JwtService örneği yönetilir?\",\n  \"anonymous\": false\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "QuestionController.createQuestion\n\nCommunicationFacade → QuestionService.createQuestion → Strategy\n\nBenzerlik eşiği sağlanır; INSERT yapılmaz."
+              },
+              "status": "Conflict",
+              "code": 409,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": \"Benzer sorular bulundu. Önce benzerlik sonuçlarını inceleyin.\"\n}",
+              "_postman_previewlanguage": "json"
+            }
+          ]
+        },
+        {
+          "name": "Anonim soru oluştur",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/questions?onay=true",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "questions"
+              ],
+              "query": [
+                {
+                  "key": "onay",
+                  "value": "true"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"groupId\": {{grupId}},\n  \"title\": \"Transaksiyon geri alma\",\n  \"content\": \"PostgreSQL geri alma ne zaman gerçekleşir?\",\n  \"anonymous\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "QuestionController.createQuestion\n\nCommunicationFacade → QuestionService.createQuestion ve toResponse\n\nsoru INSERT; anonim takma ad trigger ile yazılır, API userId alanını atlar."
+          },
+          "response": [
+            {
+              "name": "Beklenen 201",
+              "originalRequest": {
+                "method": "POST",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{studentToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/questions?onay=true",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "questions"
+                  ],
+                  "query": [
+                    {
+                      "key": "onay",
+                      "value": "true"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"groupId\": {{grupId}},\n  \"title\": \"Transaksiyon geri alma\",\n  \"content\": \"PostgreSQL geri alma ne zaman gerçekleşir?\",\n  \"anonymous\": true\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "QuestionController.createQuestion\n\nCommunicationFacade → QuestionService.createQuestion ve toResponse\n\nsoru INSERT; anonim takma ad trigger ile yazılır, API userId alanını atlar."
+              },
+              "status": "Created",
+              "code": 201,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"id\": 22,\n  \"groupId\": 1,\n  \"title\": \"Transaksiyon geri alma\",\n  \"content\": \"PostgreSQL geri alma ne zaman gerçekleşir?\",\n  \"anonymous\": true,\n  \"createdAt\": \"2026-12-13T12:00:00Z\"\n}",
+              "_postman_previewlanguage": "json"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "    const result = pm.response.json();",
+                  "    const anonimSoruId = result?.id;",
+                  "    if (anonimSoruId != null) pm.environment.set(\"anonimSoruId\", String(anonimSoruId));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Grup sorularını listele",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/groups/{{grupId}}/questions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "groups",
+                "{{grupId}}",
+                "questions"
+              ]
+            },
+            "description": "QuestionController.getQuestionsByGroup\n\nQuestionService.getQuestionsByGroup → QuestionRepository.findByGroupIdOrderByCreatedAtDesc\n\nfn_aktif_ders_kaydi; soru ve ders_grubu salt okunur."
+          },
+          "response": [
+            {
+              "name": "Beklenen 200",
+              "originalRequest": {
+                "method": "GET",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{studentToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/groups/{{grupId}}/questions",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "groups",
+                    "{{grupId}}",
+                    "questions"
+                  ]
+                },
+                "description": "QuestionController.getQuestionsByGroup\n\nQuestionService.getQuestionsByGroup → QuestionRepository.findByGroupIdOrderByCreatedAtDesc\n\nfn_aktif_ders_kaydi; soru ve ders_grubu salt okunur."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "[\n  {\n    \"id\": 22,\n    \"groupId\": 1,\n    \"title\": \"Transaksiyon geri alma\",\n    \"content\": \"PostgreSQL geri alma ne zaman gerçekleşir?\",\n    \"anonymous\": true,\n    \"createdAt\": \"2026-12-13T12:00:00Z\"\n  },\n  {\n    \"id\": 21,\n    \"groupId\": 1,\n    \"title\": \"Singleton kapsamı\",\n    \"content\": \"Spring container başına kaç JwtService örneği yönetilir?\",\n    \"anonymous\": false,\n    \"createdAt\": \"2026-12-13T12:00:00Z\",\n    \"userId\": 4\n  }\n]",
+              "_postman_previewlanguage": "json"
+            }
+          ]
+        },
+        {
+          "name": "Soruya resmî yanıt yaz",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{teacherToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/questions/{{soruId}}/answers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "questions",
+                "{{soruId}}",
+                "answers"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"content\": \"Spring IoC kapsamı başına bir ortak bean.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "QuestionController.answerQuestion\n\nCommunicationFacade → QuestionService.answerQuestion → QuestionAnswerRepository.save\n\ncevap INSERT; trg_cevap_soru_durumu soruyu CEVAPLANDI yapar."
+          },
+          "response": [
+            {
+              "name": "Beklenen 201",
+              "originalRequest": {
+                "method": "POST",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{teacherToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/questions/{{soruId}}/answers",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "questions",
+                    "{{soruId}}",
+                    "answers"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"content\": \"Spring IoC kapsamı başına bir ortak bean.\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "QuestionController.answerQuestion\n\nCommunicationFacade → QuestionService.answerQuestion → QuestionAnswerRepository.save\n\ncevap INSERT; trg_cevap_soru_durumu soruyu CEVAPLANDI yapar."
+              },
+              "status": "Created",
+              "code": 201,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"id\": 51,\n  \"questionId\": 21,\n  \"content\": \"Spring IoC kapsamı başına bir ortak bean.\",\n  \"createdAt\": \"2026-12-13T12:00:00Z\"\n}",
+              "_postman_previewlanguage": "json"
+            }
+          ]
+        },
+        {
+          "name": "Soru ve yanıt ayrıntısı",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/questions/{{soruId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "questions",
+                "{{soruId}}"
+              ]
+            },
+            "description": "QuestionController.getQuestionById\n\nQuestionService.getQuestionById → QuestionRepository.findById / QuestionAnswerRepository.findByQuestionId\n\nSoru ve yanıt satırları okunur."
+          },
+          "response": [
+            {
+              "name": "Beklenen 200",
+              "originalRequest": {
+                "method": "GET",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{studentToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/questions/{{soruId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "questions",
+                    "{{soruId}}"
+                  ]
+                },
+                "description": "QuestionController.getQuestionById\n\nQuestionService.getQuestionById → QuestionRepository.findById / QuestionAnswerRepository.findByQuestionId\n\nSoru ve yanıt satırları okunur."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"question\": {\n    \"id\": 21,\n    \"groupId\": 1,\n    \"title\": \"Singleton kapsamı\",\n    \"content\": \"Spring container başına kaç JwtService örneği yönetilir?\",\n    \"anonymous\": false,\n    \"createdAt\": \"2026-12-13T12:00:00Z\",\n    \"userId\": 4\n  },\n  \"answers\": [\n    {\n      \"id\": 51,\n      \"questionId\": 21,\n      \"content\": \"Spring IoC kapsamı başına bir ortak bean.\",\n      \"createdAt\": \"2026-12-13T12:00:00Z\"\n    }\n  ]\n}",
+              "_postman_previewlanguage": "json"
+            }
+          ]
+        },
+        {
+          "name": "Duyuru oluştur",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{teacherToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/announcements",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "announcements"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"groupId\": {{grupId}},\n  \"title\": \"Sunum duyurusu\",\n  \"content\": \"Sunum örnekleri hazır.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "AnnouncementController.create\n\nCommunicationFacade.publishAnnouncement → AnnouncementService.createAnnouncement/createForCourse → AnnouncementRepository.saveAndFlush\n\nders_duyuru INSERT; zamanı gelince zamanlayıcı alır."
+          },
+          "response": [
+            {
+              "name": "Beklenen 201",
+              "originalRequest": {
+                "method": "POST",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{teacherToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/announcements",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "announcements"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"groupId\": {{grupId}},\n  \"title\": \"Sunum duyurusu\",\n  \"content\": \"Sunum örnekleri hazır.\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "AnnouncementController.create\n\nCommunicationFacade.publishAnnouncement → AnnouncementService.createAnnouncement/createForCourse → AnnouncementRepository.saveAndFlush\n\nders_duyuru INSERT; zamanı gelince zamanlayıcı alır."
+              },
+              "status": "Created",
+              "code": 201,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"id\": 31,\n  \"groupId\": 1,\n  \"title\": \"Sunum duyurusu\",\n  \"content\": \"Sunum örnekleri hazır.\",\n  \"publishAt\": \"2026-12-13T12:00:00Z\",\n  \"createdAt\": \"2026-12-13T12:00:00Z\"\n}",
+              "_postman_previewlanguage": "json"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "    const result = pm.response.json();",
+                  "    const duyuruId = result?.id;",
+                  "    if (duyuruId != null) pm.environment.set(\"duyuruId\", String(duyuruId));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Zamanlanmış duyuru oluştur",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{teacherToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/announcements",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "announcements"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"groupId\": {{grupId}},\n  \"title\": \"Planlı sunum hatırlatması\",\n  \"content\": \"Sunum örnekleri hazır.\",\n  \"publishAt\": \"{{publicationUtc}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "AnnouncementController.create\n\nCommunicationFacade → AnnouncementService; publishScheduledAnnouncements → AnnouncementReady → AnnouncementEventListener\n\nders_duyuru INSERT; vadesi gelince bildirim_gonderildi ve bildirim satırları aynı işlemde."
+          },
+          "response": [
+            {
+              "name": "Beklenen 201",
+              "originalRequest": {
+                "method": "POST",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{teacherToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/announcements",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "announcements"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"groupId\": {{grupId}},\n  \"title\": \"Planlı sunum hatırlatması\",\n  \"content\": \"Sunum örnekleri hazır.\",\n  \"publishAt\": \"{{publicationUtc}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "AnnouncementController.create\n\nCommunicationFacade → AnnouncementService; publishScheduledAnnouncements → AnnouncementReady → AnnouncementEventListener\n\nders_duyuru INSERT; vadesi gelince bildirim_gonderildi ve bildirim satırları aynı işlemde."
+              },
+              "status": "Created",
+              "code": 201,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"id\": 32,\n  \"groupId\": 1,\n  \"title\": \"Planlı sunum hatırlatması\",\n  \"content\": \"Sunum örnekleri hazır.\",\n  \"publishAt\": \"2026-12-13T12:02:00Z\",\n  \"createdAt\": \"2026-12-13T12:00:00Z\"\n}",
+              "_postman_previewlanguage": "json"
+            }
+          ],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.environment.set(\"publicationUtc\", new Date(Date.now() + 120000).toISOString());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "    const result = pm.response.json();",
+                  "    const planliDuyuruId = result?.id;",
+                  "    if (planliDuyuruId != null) pm.environment.set(\"planliDuyuruId\", String(planliDuyuruId));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Öğrenci duyurularını listele",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/groups/{{grupId}}/announcements",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "groups",
+                "{{grupId}}",
+                "announcements"
+              ]
+            },
+            "description": "AnnouncementController.listByGroup\n\nAnnouncementService.getAnnouncementsByGroup → listForCourse → AnnouncementRepository yayın zamanı filtresi\n\nVadesi gelmemiş duyuru öğrenciye dönmez.\n\nVade öncesinde planlı başlık yoktur. Süre dolduğunda gönderimi tekrarla."
+          },
+          "response": [
+            {
+              "name": "Beklenen 200",
+              "originalRequest": {
+                "method": "GET",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{studentToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/groups/{{grupId}}/announcements",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "groups",
+                    "{{grupId}}",
+                    "announcements"
+                  ]
+                },
+                "description": "AnnouncementController.listByGroup\n\nAnnouncementService.getAnnouncementsByGroup → listForCourse → AnnouncementRepository yayın zamanı filtresi\n\nVadesi gelmemiş duyuru öğrenciye dönmez.\n\nVade öncesinde planlı başlık yoktur. Süre dolduğunda gönderimi tekrarla."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "[\n  {\n    \"id\": 31,\n    \"groupId\": 1,\n    \"title\": \"Sunum duyurusu\",\n    \"content\": \"Sunum örnekleri hazır.\",\n    \"publishAt\": \"2026-12-13T12:00:00Z\",\n    \"createdAt\": \"2026-12-13T12:00:00Z\"\n  }\n]",
+              "_postman_previewlanguage": "json"
+            }
+          ]
+        },
+        {
+          "name": "Duyuru güncelle",
+          "request": {
+            "method": "PUT",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{teacherToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/announcements/{{duyuruId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "announcements",
+                "{{duyuruId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Güncellenen sunum duyurusu\",\n  \"content\": \"İkinci örnek eklendi.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "AnnouncementController.update\n\nAnnouncementService.updateAnnouncement → AnnouncementRepository.save\n\nders_duyuru başlık ve içerik güncellenir."
+          },
+          "response": [
+            {
+              "name": "Beklenen 200",
+              "originalRequest": {
+                "method": "PUT",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{teacherToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/announcements/{{duyuruId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "announcements",
+                    "{{duyuruId}}"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"title\": \"Güncellenen sunum duyurusu\",\n  \"content\": \"İkinci örnek eklendi.\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "AnnouncementController.update\n\nAnnouncementService.updateAnnouncement → AnnouncementRepository.save\n\nders_duyuru başlık ve içerik güncellenir."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"id\": 31,\n  \"groupId\": 1,\n  \"title\": \"Güncellenen sunum duyurusu\",\n  \"content\": \"İkinci örnek eklendi.\",\n  \"publishAt\": \"2026-12-13T12:00:00Z\",\n  \"createdAt\": \"2026-12-13T12:00:00Z\"\n}",
+              "_postman_previewlanguage": "json"
+            }
+          ]
+        },
+        {
+          "name": "Duyuru sil",
+          "request": {
+            "method": "DELETE",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{teacherToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/announcements/{{duyuruId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "announcements",
+                "{{duyuruId}}"
+              ]
+            },
+            "description": "AnnouncementController.delete\n\nAnnouncementService.deleteAnnouncement → AnnouncementRepository.delete\n\nders_duyuru DELETE; önceden teslim edilen kişisel bildirim geriye dönük silinmez."
+          },
+          "response": [
+            {
+              "name": "Beklenen 204",
+              "originalRequest": {
+                "method": "DELETE",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{teacherToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/announcements/{{duyuruId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "announcements",
+                    "{{duyuruId}}"
+                  ]
+                },
+                "description": "AnnouncementController.delete\n\nAnnouncementService.deleteAnnouncement → AnnouncementRepository.delete\n\nders_duyuru DELETE; önceden teslim edilen kişisel bildirim geriye dönük silinmez."
+              },
+              "status": "No Content",
+              "code": 204,
+              "header": [],
+              "body": "",
+              "_postman_previewlanguage": "json"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

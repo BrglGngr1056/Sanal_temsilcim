@@ -1,0 +1,32 @@
+@startuml
+!pragma layout smetana
+skinparam backgroundColor white
+skinparam defaultFontName Arial
+skinparam classBackgroundColor #EDF5FF
+skinparam classBorderColor #315E89
+skinparam ArrowColor #315E89
+skinparam packageBorderColor #315E89
+title Ders tanımı, şube, grup ve kayıt
+actor Yönetici as U
+participant CatalogController as CT
+participant CourseController as C
+participant CourseService as S
+database PostgreSQL as DB
+U -> CT : POST /api/academic/courses
+CT -> DB : INSERT ders
+U -> C : POST /api/academic/offerings
+C -> S : open(input)
+S -> DB : INSERT acilan_ders
+DB -> DB : trg_ders_grubu
+S --> U : Açılan ders ve grup kimliği
+U -> C : PUT students/{ogrenci}
+C -> S : enrollment(ders,ogrenci,true)
+S -> DB : CALL sp_ogrenci_ders_kaydi
+DB -> DB : Kilit, program, kontenjan, kayıt
+DB -> DB : trg_ders_kaydi_gecmis
+note over S,DB : Üyelik aktif ders kaydından türetilir
+U -> C : POST representatives
+C -> S : assignRepresentative(ders,input)
+S -> DB : INSERT ders_temsilcisi
+
+@enduml

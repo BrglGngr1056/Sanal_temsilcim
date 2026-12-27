@@ -1,0 +1,151 @@
+@startuml
+!pragma layout smetana
+skinparam backgroundColor white
+skinparam defaultFontName Arial
+skinparam classBackgroundColor #EDF5FF
+skinparam classBorderColor #315E89
+skinparam ArrowColor #315E89
+skinparam packageBorderColor #315E89
+title Görev 2 · Resource ER modeli
+entity bildirim as "bildirim" <<Görev 2>> {
+  * bildirim_id : bigint <<PK>>
+  * alici_kullanici_id : bigint <<FK>>
+  * bildirim_tipi : varchar
+    referans_tipi : varchar
+    referans_id : bigint
+  * mesaj : text
+  * okundu_mu : boolean
+  * olusturma_tarihi : timestamptz
+}
+entity bildirim_tercih as "bildirim_tercih" <<Görev 2>> {
+  * tercih_id : bigint <<PK>>
+  * kullanici_id : bigint <<UQ, FK>>
+  * bildirim_tipi : varchar <<UQ>>
+  * push_aktif : boolean
+  * eposta_aktif : boolean
+}
+entity cevap_anahtari as "cevap_anahtari" <<Görev 2>> {
+  * anahtar_id : bigint <<PK>>
+  * sinav_id : bigint <<FK>>
+  * yukleyen_akademisyen_id : bigint <<FK>>
+  * dosya_yolu : text
+    aciklama : text
+}
+entity cihaz_token as "cihaz_token" <<Görev 2>> {
+  * token_id : bigint <<PK>>
+  * kullanici_id : bigint <<FK>>
+  * fcm_token : text <<UQ>>
+  * platform : varchar
+  * son_guncelleme : timestamptz
+}
+entity ders_iptal_detay as "ders_iptal_detay" <<Görev 2>> {
+  * iptal_id : bigint <<PK>>
+  * duyuru_id : bigint <<FK, UQ>>
+  * iptal_edilen_tarih : timestamptz
+    iptal_nedeni : text
+    telafi_tarihi : timestamptz
+    telafi_derslik_id : bigint <<FK>>
+}
+entity dokuman as "dokuman" <<Görev 2>> {
+  * dokuman_id : bigint <<PK>>
+  * acilan_ders_id : bigint <<FK>>
+  * yukleyen_id : bigint <<FK>>
+  * kategori_id : bigint <<FK>>
+  * baslik : varchar
+    aciklama : text
+  * onay_durumu : varchar
+  * yuklenme_tarihi : timestamptz
+  * dokuman_tipi : varchar
+    planlanan_yayin_zamani : timestamptz
+  * yayinlandi_mi : boolean
+    depolanan_dosya_adi : varchar
+    orijinal_dosya_adi : varchar
+    sha256_ozet : varchar
+}
+entity dokuman_indirme_log as "dokuman_indirme_log" <<Görev 2>> {
+  * log_id : bigint <<PK>>
+  * dokuman_id : bigint <<FK>>
+  * kullanici_id : bigint <<FK>>
+  * indirme_tarihi : timestamptz
+}
+entity dokuman_kategori as "dokuman_kategori" <<Görev 2>> {
+  * kategori_id : bigint <<PK>>
+  * ad : varchar <<UQ>>
+}
+entity dokuman_raporlama as "dokuman_raporlama" <<Görev 2>> {
+  * rapor_id : bigint <<PK>>
+  * dokuman_id : bigint <<FK>>
+  * raporlayan_id : bigint <<FK>>
+  * sebep : text
+  * durum : varchar
+}
+entity dokuman_versiyon as "dokuman_versiyon" <<Görev 2>> {
+  * versiyon_id : bigint <<PK>>
+  * dokuman_id : bigint <<FK, UQ>>
+  * versiyon_no : integer <<UQ>>
+  * dosya_yolu : text
+  * dosya_boyutu : bigint
+  * mime_tipi : varchar
+  * checksum : varchar
+}
+entity sinav as "sinav" <<Görev 2>> {
+  * sinav_id : bigint <<PK>>
+  * acilan_ders_id : bigint <<FK>>
+  * sinav_turu : varchar
+  * sinav_tarihi : timestamptz
+    derslik_id : bigint <<FK>>
+}
+entity sinav_itiraz_talebi as "sinav_itiraz_talebi" <<Görev 2>> {
+  * itiraz_id : bigint <<PK>>
+  * sinav_id : bigint <<FK>>
+  * ogrenci_id : bigint <<FK>>
+    soru_no : varchar
+  * aciklama : text
+  * durum : varchar
+}
+entity yayin_zamanlama as "yayin_zamanlama" <<Görev 2>> {
+  * zamanlama_id : bigint <<PK>>
+  * anahtar_id : bigint <<FK, UQ>>
+  * planlanan_yayin_zamani : timestamptz
+  * yayinlandi_mi : boolean
+    gerceklesen_yayin_zamani : timestamptz
+}
+entity kullanici as "kullanici" <<Görev 4>> {
+  * kullanici_id : bigint <<PK>>
+}
+entity akademisyen_profil as "akademisyen_profil" <<Görev 4>> {
+  * kullanici_id : bigint <<FK, PK>>
+}
+entity ders_duyuru as "ders_duyuru" <<Görev 1>> {
+  * duyuru_id : bigint <<PK>>
+}
+entity derslik as "derslik" <<Görev 4>> {
+  * derslik_id : bigint <<PK>>
+}
+entity acilan_ders as "acilan_ders" <<Görev 4>> {
+  * acilan_ders_id : bigint <<PK>>
+}
+entity ogrenci_profil as "ogrenci_profil" <<Görev 4>> {
+  * kullanici_id : bigint <<FK, PK>>
+}
+kullanici ||--o{ bildirim : alici_kullanici_id
+kullanici ||--o{ bildirim_tercih : kullanici_id
+sinav ||--o{ cevap_anahtari : sinav_id
+akademisyen_profil ||--o{ cevap_anahtari : yukleyen_akademisyen_id
+kullanici ||--o{ cihaz_token : kullanici_id
+ders_duyuru ||--o| ders_iptal_detay : duyuru_id
+derslik |o--o{ ders_iptal_detay : telafi_derslik_id
+acilan_ders ||--o{ dokuman : acilan_ders_id
+dokuman_kategori ||--o{ dokuman : kategori_id
+kullanici ||--o{ dokuman : yukleyen_id
+dokuman ||--o{ dokuman_indirme_log : dokuman_id
+kullanici ||--o{ dokuman_indirme_log : kullanici_id
+dokuman ||--o{ dokuman_raporlama : dokuman_id
+kullanici ||--o{ dokuman_raporlama : raporlayan_id
+dokuman ||--o{ dokuman_versiyon : dokuman_id
+acilan_ders ||--o{ sinav : acilan_ders_id
+derslik |o--o{ sinav : derslik_id
+ogrenci_profil ||--o{ sinav_itiraz_talebi : ogrenci_id
+sinav ||--o{ sinav_itiraz_talebi : sinav_id
+cevap_anahtari ||--o| yayin_zamanlama : anahtar_id
+@enduml

@@ -1,0 +1,29 @@
+@startuml
+!pragma layout smetana
+skinparam backgroundColor white
+skinparam defaultFontName Arial
+skinparam classBackgroundColor #EDF5FF
+skinparam classBorderColor #315E89
+skinparam ArrowColor #315E89
+skinparam packageBorderColor #315E89
+title Bildirim kanalı Adapter
+interface NotificationSender {
+    +send(recipientUserId, title, message, referenceType, referenceId)
+}
+class EmailNotificationAdapter {
+    -smtpMailGateway : SmtpMailGateway
+}
+class PushNotificationAdapter {
+    -fcmPushGateway : FcmPushGateway
+}
+class InAppNotificationSender {
+    -messagingTemplate : SimpMessagingTemplate
+}
+class SmtpMailGateway
+class FcmPushGateway
+NotificationSender <|.. EmailNotificationAdapter
+NotificationSender <|.. PushNotificationAdapter
+NotificationSender <|.. InAppNotificationSender
+EmailNotificationAdapter --> SmtpMailGateway
+PushNotificationAdapter --> FcmPushGateway
+@enduml

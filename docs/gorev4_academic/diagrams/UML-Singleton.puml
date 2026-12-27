@@ -1,0 +1,23 @@
+@startuml
+!pragma layout smetana
+skinparam backgroundColor white
+skinparam defaultFontName Arial
+skinparam classBackgroundColor #EDF5FF
+skinparam classBorderColor #315E89
+skinparam ArrowColor #315E89
+skinparam packageBorderColor #315E89
+title Merkezi altyapı
+class JwtService <<Spring singleton>> {
+    -key : SecretKey
+    -jdbc : JdbcTemplate
+    +issue(id, son, oturum)
+    +authenticate(bearer)
+    +active(auth)
+}
+class SecurityConfig
+class WebSocketConfig
+class AccountService
+JwtService <-- SecurityConfig
+JwtService <-- WebSocketConfig
+JwtService <-- AccountService
+@enduml

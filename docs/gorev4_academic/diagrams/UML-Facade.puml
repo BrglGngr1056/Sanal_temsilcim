@@ -1,0 +1,33 @@
+@startuml
+!pragma layout smetana
+skinparam backgroundColor white
+skinparam defaultFontName Arial
+skinparam classBackgroundColor #EDF5FF
+skinparam classBorderColor #315E89
+skinparam ArrowColor #315E89
+skinparam packageBorderColor #315E89
+title Akademik ders Facade
+class CourseController
+class CourseService {
+    -data : CatalogRepository
+    -access : AcademicAccess
+    -events : ApplicationEventPublisher
+    -timePolicy : CourseTimePolicy
+    +open(input)
+    +enrollment(ders, ogrenci, active)
+    +changeSession(ders, id, input)
+}
+class CourseTimePolicy {
+    +checkSchedule(ders, id, oda, gun, bas, bit)
+    +checkSession(ders, id, oda, bas, bit)
+}
+class CatalogRepository
+class AcademicAccess
+interface ApplicationEventPublisher
+CourseController --> CourseService
+CourseService --> CatalogRepository
+CourseService --> AcademicAccess
+CourseService --> CourseTimePolicy
+CourseTimePolicy --> CatalogRepository
+CourseService --> ApplicationEventPublisher
+@enduml

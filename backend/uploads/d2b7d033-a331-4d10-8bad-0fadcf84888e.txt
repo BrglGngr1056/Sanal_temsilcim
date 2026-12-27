@@ -1,0 +1,5 @@
+Örnek sınav cevap anahtarı
+
+1. Proxy
+2. Observer
+3. Strategy

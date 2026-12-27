@@ -1,0 +1,215 @@
+@startuml
+!pragma layout smetana
+skinparam backgroundColor white
+skinparam defaultFontName Arial
+skinparam classBackgroundColor #EDF5FF
+skinparam classBorderColor #315E89
+skinparam ArrowColor #315E89
+skinparam packageBorderColor #315E89
+title Görev 4 · Academic ER modeli
+entity acilan_ders as "acilan_ders" <<Görev 4>> {
+  * acilan_ders_id : bigint <<PK>>
+  * ders_id : bigint <<UQ, FK>>
+  * donem_id : bigint <<UQ, FK>>
+  * akademisyen_id : bigint <<FK>>
+  * sube_kodu : varchar <<UQ>>
+  * kontenjan : integer
+  * aktif_mi : boolean
+    sinif_id : bigint <<FK>>
+}
+entity akademik_bildirim_olayi as "akademik_bildirim_olayi" <<Görev 4>> {
+  * olay_id : bigint <<PK>>
+  * acilan_ders_id : bigint <<FK>>
+  * referans_id : bigint
+  * tip : varchar
+  * baslik : varchar
+  * mesaj : text
+  * olusturma_zamani : timestamptz
+    teslim_zamani : timestamptz
+}
+entity akademik_donem as "akademik_donem" <<Görev 4>> {
+  * donem_id : bigint <<PK>>
+  * yil : smallint <<UQ>>
+  * donem_tipi : varchar <<UQ>>
+  * aktif_mi : boolean
+}
+entity akademik_sinif as "akademik_sinif" <<Görev 4>> {
+  * sinif_id : bigint <<PK>>
+  * bolum_id : bigint <<UQ, FK>>
+  * ad : varchar <<UQ>>
+  * duzey : smallint
+    danisman_id : bigint <<FK>>
+}
+entity akademisyen_profil as "akademisyen_profil" <<Görev 4>> {
+  * kullanici_id : bigint <<FK, PK>>
+  * bolum_id : bigint <<FK>>
+  * unvan : varchar
+    ofis_no : varchar
+}
+entity bolum as "bolum" <<Görev 4>> {
+  * bolum_id : bigint <<PK>>
+  * fakulte_id : bigint <<FK>>
+  * ad : varchar
+  * bolum_kodu : varchar <<UQ>>
+}
+entity denetim_kaydi as "denetim_kaydi" <<Görev 4>> {
+  * log_id : bigint <<PK>>
+    kullanici_id : bigint <<FK>>
+  * islem_tipi : varchar
+  * hedef_tablo : varchar
+    hedef_id : bigint
+    eski_deger_json : jsonb
+    yeni_deger_json : jsonb
+  * zaman_damgasi : timestamptz
+}
+entity ders as "ders" <<Görev 4>> {
+  * ders_id : bigint <<PK>>
+  * bolum_id : bigint <<FK>>
+  * ders_kodu : varchar <<UQ>>
+  * ders_adi : varchar
+  * kredi : smallint
+  * akts : smallint
+}
+entity ders_durum_gecmisi as "ders_durum_gecmisi" <<Görev 4>> {
+  * gecmis_id : bigint <<PK>>
+  * oturum_id : bigint <<FK>>
+  * eski_durum : varchar
+  * yeni_durum : varchar
+  * eski_baslangic : timestamptz
+  * yeni_baslangic : timestamptz
+    degistiren_id : bigint <<FK>>
+  * zaman : timestamptz
+}
+entity ders_grubu as "ders_grubu" <<Görev 4>> {
+  * grup_id : bigint <<PK>>
+  * acilan_ders_id : bigint <<FK, UQ>>
+  * ad : varchar
+}
+entity ders_kayit_gecmisi as "ders_kayit_gecmisi" <<Görev 4>> {
+  * gecmis_id : bigint <<PK>>
+  * kayit_id : bigint <<FK>>
+    eski_durum : varchar
+  * yeni_durum : varchar
+  * zaman : timestamptz
+}
+entity ders_oturumu as "ders_oturumu" <<Görev 4>> {
+  * oturum_id : bigint <<PK>>
+  * acilan_ders_id : bigint <<UQ, FK>>
+  * derslik_id : bigint <<FK>>
+  * baslangic : timestamptz <<UQ>>
+  * bitis : timestamptz
+  * durum : varchar
+    neden : text
+    degistiren_id : bigint <<FK>>
+}
+entity ders_programi as "ders_programi" <<Görev 4>> {
+  * program_id : bigint <<PK>>
+  * acilan_ders_id : bigint <<FK>>
+  * derslik_id : bigint <<FK>>
+  * gun : varchar
+  * baslangic_saati : time
+  * bitis_saati : time
+}
+entity ders_temsilcisi as "ders_temsilcisi" <<Görev 4>> {
+  * temsilci_id : bigint <<PK>>
+  * ogrenci_id : bigint <<FK>>
+  * acilan_ders_id : bigint <<FK>>
+  * yetki_baslangic : date
+    yetki_bitis : date
+    sonlandirma_tarihi : timestamptz
+  * talep_yetkisi : boolean
+}
+entity derslik as "derslik" <<Görev 4>> {
+  * derslik_id : bigint <<PK>>
+  * bina_adi : varchar <<UQ>>
+  * oda_kodu : varchar <<UQ>>
+  * kapasite : integer
+}
+entity fakulte as "fakulte" <<Görev 4>> {
+  * fakulte_id : bigint <<PK>>
+  * ad : varchar <<UQ>>
+}
+entity giris_gecmisi as "giris_gecmisi" <<Görev 4>> {
+  * giris_id : bigint <<PK>>
+    kullanici_id : bigint <<FK>>
+  * basarili : boolean
+  * zaman : timestamptz
+}
+entity kullanici as "kullanici" <<Görev 4>> {
+  * kullanici_id : bigint <<PK>>
+  * okul_no_veya_sicil : varchar <<UQ>>
+  * ad : varchar
+  * soyad : varchar
+  * kurumsal_eposta : varchar <<UQ>>
+  * sifre_hash : text
+  * aktif_mi : boolean
+  * olusturma_tarihi : timestamptz
+}
+entity kullanici_oturum as "kullanici_oturum" <<Görev 4>> {
+  * oturum_id : uuid <<PK>>
+  * kullanici_id : bigint <<FK>>
+  * son_tarih : timestamptz
+}
+entity kullanici_rol as "kullanici_rol" <<Görev 4>> {
+  * kullanici_id : bigint <<FK, PK>>
+  * rol_id : bigint <<PK, FK>>
+  * atanma_tarihi : timestamptz
+}
+entity ogrenci_ders_kayit as "ogrenci_ders_kayit" <<Görev 4>> {
+  * kayit_id : bigint <<PK>>
+  * ogrenci_id : bigint <<UQ, FK>>
+  * acilan_ders_id : bigint <<FK, UQ>>
+  * kayit_tarihi : timestamptz
+  * durum : varchar
+}
+entity ogrenci_profil as "ogrenci_profil" <<Görev 4>> {
+  * kullanici_id : bigint <<FK, PK>>
+  * bolum_id : bigint <<FK>>
+    danisman_id : bigint <<FK>>
+  * sinif_duzeyi : smallint
+    gno : numeric
+    giris_yili : smallint
+}
+entity rol as "rol" <<Görev 4>> {
+  * rol_id : bigint <<PK>>
+  * rol_adi : varchar <<UQ>>
+}
+entity sinif_ogrenci as "sinif_ogrenci" <<Görev 4>> {
+  * sinif_id : bigint <<PK, FK>>
+  * ogrenci_id : bigint <<FK, UQ, PK>>
+}
+akademisyen_profil ||--o{ acilan_ders : akademisyen_id
+ders ||--o{ acilan_ders : ders_id
+akademik_donem ||--o{ acilan_ders : donem_id
+akademik_sinif |o--o{ acilan_ders : sinif_id
+acilan_ders ||--o{ akademik_bildirim_olayi : acilan_ders_id
+bolum ||--o{ akademik_sinif : bolum_id
+akademisyen_profil |o--o{ akademik_sinif : danisman_id
+bolum ||--o{ akademisyen_profil : bolum_id
+kullanici ||--o| akademisyen_profil : kullanici_id
+fakulte ||--o{ bolum : fakulte_id
+kullanici |o--o{ denetim_kaydi : kullanici_id
+bolum ||--o{ ders : bolum_id
+kullanici |o--o{ ders_durum_gecmisi : degistiren_id
+ders_oturumu ||--o{ ders_durum_gecmisi : oturum_id
+acilan_ders ||--o| ders_grubu : acilan_ders_id
+ogrenci_ders_kayit ||--o{ ders_kayit_gecmisi : kayit_id
+acilan_ders ||--o{ ders_oturumu : acilan_ders_id
+kullanici |o--o{ ders_oturumu : degistiren_id
+derslik ||--o{ ders_oturumu : derslik_id
+acilan_ders ||--o{ ders_programi : acilan_ders_id
+derslik ||--o{ ders_programi : derslik_id
+acilan_ders ||--o{ ders_temsilcisi : acilan_ders_id
+ogrenci_profil ||--o{ ders_temsilcisi : ogrenci_id
+kullanici |o--o{ giris_gecmisi : kullanici_id
+kullanici ||--o{ kullanici_oturum : kullanici_id
+kullanici ||--o{ kullanici_rol : kullanici_id
+rol ||--o{ kullanici_rol : rol_id
+acilan_ders ||--o{ ogrenci_ders_kayit : acilan_ders_id
+ogrenci_profil ||--o{ ogrenci_ders_kayit : ogrenci_id
+bolum ||--o{ ogrenci_profil : bolum_id
+akademisyen_profil |o--o{ ogrenci_profil : danisman_id
+kullanici ||--o| ogrenci_profil : kullanici_id
+ogrenci_profil ||--o| sinif_ogrenci : ogrenci_id
+akademik_sinif ||--o{ sinif_ogrenci : sinif_id
+@enduml

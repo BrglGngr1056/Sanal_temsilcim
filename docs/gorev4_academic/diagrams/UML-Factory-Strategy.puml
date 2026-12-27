@@ -1,0 +1,35 @@
+@startuml
+!pragma layout smetana
+skinparam backgroundColor white
+skinparam defaultFontName Arial
+skinparam classBackgroundColor #EDF5FF
+skinparam classBorderColor #315E89
+skinparam ArrowColor #315E89
+skinparam packageBorderColor #315E89
+title Profil Factory Method ve Strategy
+abstract class ProfileCreator {
+    #profileWriter() : ProfileWriter
+    +create(id, input : ProfileDetails)
+    +role() : String
+}
+interface ProfileWriter {
+    +write(id, input : ProfileDetails)
+}
+class StudentProfileCreator {
+    #profileWriter() : ProfileWriter
+}
+class InstructorProfileCreator {
+    #profileWriter() : ProfileWriter
+}
+class AccountService {
+    -creators : List
+    +create(input, rol, admin)
+    +changeRole(id, rol, details, admin)
+}
+class ProfileDetails <<record>>
+ProfileCreator ..> ProfileDetails
+ProfileCreator <|-- StudentProfileCreator
+ProfileCreator <|-- InstructorProfileCreator
+ProfileCreator ..> ProfileWriter : üretir
+AccountService --> "0..*" ProfileCreator : role ile seçer
+@enduml

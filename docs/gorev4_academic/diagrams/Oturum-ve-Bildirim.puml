@@ -1,0 +1,29 @@
+@startuml
+!pragma layout smetana
+skinparam backgroundColor white
+skinparam defaultFontName Arial
+skinparam classBackgroundColor #EDF5FF
+skinparam classBorderColor #315E89
+skinparam ArrowColor #315E89
+skinparam packageBorderColor #315E89
+title Oturum iptali ve bildirim
+actor Akademisyen as A
+actor Öğrenci as O
+participant CourseController as C
+participant CourseService as S
+database PostgreSQL as D
+participant AcademicNotificationRelay as L
+participant InAppNotificationSender as N
+A -> C : PATCH sessions/{id}, IPTAL_EDILDI
+C -> S : changeSession(ders,id,input)
+S -> D : UPDATE ders_oturumu
+D -> D : trg_ders_durum_gecmisi
+S -> D : INSERT akademik_bildirim_olayi
+S -> L : CourseEvent, asenkron commit sonrası
+L -> D : Olayı kilitle, etkin öğrenci kimliklerini oku
+L -> N : send(...)
+N -> D : INSERT bildirim, yeni transaction
+N --> O : /user/queue/notifications, commit sonrası
+C --> A : Güncel oturum
+
+@enduml

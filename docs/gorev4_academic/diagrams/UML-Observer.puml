@@ -1,0 +1,29 @@
+@startuml
+!pragma layout smetana
+skinparam backgroundColor white
+skinparam defaultFontName Arial
+skinparam classBackgroundColor #EDF5FF
+skinparam classBorderColor #315E89
+skinparam ArrowColor #315E89
+skinparam packageBorderColor #315E89
+title Akademik Observer
+class CourseService {
+    -events : ApplicationEventPublisher
+}
+interface ApplicationEventPublisher {
+    +publishEvent(event)
+}
+class CourseEvent <<record>>
+class AcademicNotificationRelay {
+    +academic(event)
+    +retry()
+}
+class InAppNotificationSender {
+    +send(recipientUserId, title, message, referenceType, referenceId)
+}
+CourseService --> ApplicationEventPublisher
+CourseService ..> CourseEvent : oluşturur
+AcademicNotificationRelay ..> CourseEvent : commit sonrası dinler
+AcademicNotificationRelay ..> InAppNotificationSender : uygulama içi kayıt
+
+@enduml

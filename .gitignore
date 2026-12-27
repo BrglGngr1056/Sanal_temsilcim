@@ -1,0 +1,40 @@
+# Yerel ayarlar ve kimlik bilgileri
+.env
+.env.*
+!.env.example
+*.local
+*.postman_environment.json
+*.p12
+*.jks
+*.key
+
+# Java ve Maven derleme çıktıları
+target/
+*.class
+
+# Frontend bağımlılıkları ve çıktıları
+node_modules/
+dist/
+dist-ssr/
+.vite/
+coverage/
+
+# Yerel geliştirme araçları
+.idea/
+.vscode/
+*.iml
+.github/modernize/
+
+# Kullanıcı yüklemeleri ve örnek ders belgeleri
+/backend/uploads/*
+!/backend/uploads/cdfbc8c0-fda2-4d55-b2b1-17dce5d87110.txt
+!/backend/uploads/d2b7d033-a331-4d10-8bad-0fadcf84888e.txt
+
+# Günlükler ve geçici dosyalar
+*.log
+*.tmp
+*.swp
+*.bak
+.DS_Store
+Thumbs.db
+Desktop.ini

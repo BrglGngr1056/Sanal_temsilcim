@@ -1,0 +1,37 @@
+@startuml
+!pragma layout smetana
+skinparam backgroundColor white
+skinparam defaultFontName Arial
+skinparam classBackgroundColor #EDF5FF
+skinparam classBorderColor #315E89
+skinparam ArrowColor #315E89
+skinparam packageBorderColor #315E89
+title Tek uygulama, dört iş modülü
+actor Kullanıcı
+rectangle "Spring Boot" {
+  component Academic
+  component Communication
+  component Resource
+  component Interaction
+  component "Spring Events" as Events
+}
+database PostgreSQL
+folder "Yerel dosya deposu" as Files
+Kullanıcı --> Academic : REST / JWT
+Kullanıcı --> Communication : REST
+Kullanıcı --> Interaction : REST
+Kullanıcı --> Resource : REST / STOMP
+Communication --> Academic : grup üyeliği
+Resource --> Academic : ders yetkisi
+Interaction --> Academic : aktif ders kaydı
+Academic --> Events : CourseEvent
+Communication --> Events : AnnouncementReady
+Events --> Resource : bildirim
+Resource --> Communication : duyuru API uyumluluğu
+Academic --> PostgreSQL
+Communication --> PostgreSQL
+Interaction --> PostgreSQL
+Resource --> PostgreSQL
+Resource --> Files
+
+@enduml

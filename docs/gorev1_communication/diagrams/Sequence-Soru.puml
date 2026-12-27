@@ -1,0 +1,28 @@
+@startuml
+!pragma layout smetana
+skinparam backgroundColor white
+skinparam defaultFontName Arial
+skinparam classBackgroundColor #EDF5FF
+skinparam classBorderColor #315E89
+skinparam ArrowColor #315E89
+skinparam packageBorderColor #315E89
+title Anonim soru ve benzerlik
+actor Öğrenci as O
+participant QuestionController as C
+participant CommunicationFacade as F
+participant QuestionService as S
+participant TextSimilarityStrategy as T
+database PostgreSQL as D
+O -> C : POST /questions/similarity-check
+C -> S : checkSimilarQuestions(grup,metin)
+S -> D : Ders ve etkin üyelik
+S -> T : calculateSimilarity
+C --> O : Benzer soru DTO listesi
+O -> C : POST /questions?onay=true
+C -> F : createQuestion
+F -> S : createQuestion
+S -> D : INSERT soru
+D -> D : trg_soru_anonim_takma_ad
+C --> O : 201 / yazar kimliği hariç DTO
+
+@enduml

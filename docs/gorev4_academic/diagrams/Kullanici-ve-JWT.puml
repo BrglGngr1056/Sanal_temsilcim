@@ -1,0 +1,39 @@
+@startuml
+!pragma layout smetana
+skinparam backgroundColor white
+skinparam defaultFontName Arial
+skinparam classBackgroundColor #EDF5FF
+skinparam classBorderColor #315E89
+skinparam ArrowColor #315E89
+skinparam packageBorderColor #315E89
+title Kayıt, giriş ve JWT doğrulaması
+actor Öğrenci as U
+participant AccountController as C
+participant AccountService as S
+participant AcademicUserRepository as R
+participant ProfileCreator as P
+participant JwtService as J
+participant SecurityConfig as G
+database PostgreSQL as DB
+U -> C : POST /api/auth/register
+C -> S : create(input, OGRENCI, null)
+S -> R : saveAndFlush(kullanici + BCrypt)
+R -> DB : INSERT kullanici
+S -> P : StudentProfileCreator.create(id,ProfileDetails)
+P -> DB : INSERT ogrenci_profil
+S -> DB : INSERT kullanici_rol + denetim
+C --> U : 201, etkinleştirme bekleniyor
+note over U,DB : Yönetici hesabı etkinleştirir
+U -> C : POST /api/auth/login
+C -> S : login(eposta,parola)
+S -> R : findByEposta(eposta), satır kilidi
+S -> DB : INSERT giris_gecmisi + kullanici_oturum
+S -> J : issue(id,son,oturum)
+C --> U : Bearer JWT
+U -> G : GET /api/academic/me + Bearer
+G -> J : authenticate(bearer)
+J -> DB : Aktif hesap, oturum ve roller
+G -> C : Doğrulanmış kullanıcı kimliği
+C --> U : Profil DTO
+
+@enduml

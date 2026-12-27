@@ -1,0 +1,4424 @@
+{
+  "info": {
+    "name": "Görev 4 — Academic",
+    "description": "Yerel örnek hesaplar ve canlı sunum istekleri. JWT’ler giriş yanıtından ortama taşınır.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "if (!pm.environment.get(\"runTag\")) {",
+          "    const tag = Date.now().toString(36);",
+          "    const dates = (ms) => new Date(ms).toISOString();",
+          "    const start = Date.now() + 3 * 86400000;",
+          "    const d = new Date();",
+          "    const data = {",
+          "        runTag: tag,",
+          "        questionTitle: \"Singleton kapsamı \" + tag,",
+          "        teamName: \"Canlı sunum ekibi \" + tag,",
+          "        newStudentNumber: \"SUNUM-\" + tag,",
+          "        newStudentEmail: \"sunum-\" + tag + \"@demo.example\",",
+          "        facultyName: \"Sunum Fakültesi \" + tag,",
+          "        departmentCode: (\"S\" + tag).toUpperCase(),",
+          "        courseCode: (\"D\" + tag).toUpperCase(),",
+          "        roomBuilding: \"Sunum Binası \" + tag,",
+          "        sunumYili: d.getUTCFullYear() + 1 + Math.floor(Math.random() * 400),",
+          "        todayUtc: dates(d.getTime()).slice(0,10),",
+          "        sessionStart: dates(start),",
+          "        sessionEnd: dates(start + 3600000),",
+          "        shiftedStart: dates(start + 86400000),",
+          "        shiftedEnd: dates(start + 90000000)",
+          "    };",
+          "    Object.entries(data).forEach(([key, value]) => pm.environment.set(key, String(value)));",
+          "}"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "Ortak hazırlık",
+      "item": [
+        {
+          "name": "Admin girişi",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"eposta\": \"{{adminEmail}}\",\n  \"parola\": \"{{demoPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "AccountController.login\n\nAccountService.login → AcademicUserRepository.findByEposta, BCrypt, JwtService.issue\n\ngiris_gecmisi ve kullanici_oturum; mevcut profil ve roller okunur."
+          },
+          "response": [
+            {
+              "name": "Beklenen 200",
+              "originalRequest": {
+                "method": "POST",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/auth/login",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "auth",
+                    "login"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"eposta\": \"{{adminEmail}}\",\n  \"parola\": \"{{demoPassword}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "AccountController.login\n\nAccountService.login → AcademicUserRepository.findByEposta, BCrypt, JwtService.issue\n\ngiris_gecmisi ve kullanici_oturum; mevcut profil ve roller okunur."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"accessToken\": \"<oturuma özgü JWT>\",\n  \"tokenType\": \"Bearer\",\n  \"expiresAt\": \"2026-12-13T12:02:00Z\",\n  \"kullanici\": {\n    \"kullanici_id\": 1,\n    \"roller\": [\n      \"ADMIN\"\n    ]\n  }\n}",
+              "_postman_previewlanguage": "json"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    const result = pm.response.json();",
+                  "    const adminToken = result?.accessToken;",
+                  "    const adminId = result?.kullanici?.kullanici_id;",
+                  "    if (adminToken != null) pm.environment.set(\"adminToken\", String(adminToken));",
+                  "    if (adminId != null) pm.environment.set(\"adminId\", String(adminId));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Akademisyen girişi",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"eposta\": \"{{teacherEmail}}\",\n  \"parola\": \"{{demoPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "AccountController.login\n\nAccountService.login → AcademicUserRepository.findByEposta, BCrypt, JwtService.issue\n\ngiris_gecmisi ve kullanici_oturum; mevcut profil ve roller okunur."
+          },
+          "response": [
+            {
+              "name": "Beklenen 200",
+              "originalRequest": {
+                "method": "POST",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/auth/login",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "auth",
+                    "login"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"eposta\": \"{{teacherEmail}}\",\n  \"parola\": \"{{demoPassword}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "AccountController.login\n\nAccountService.login → AcademicUserRepository.findByEposta, BCrypt, JwtService.issue\n\ngiris_gecmisi ve kullanici_oturum; mevcut profil ve roller okunur."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"accessToken\": \"<oturuma özgü JWT>\",\n  \"tokenType\": \"Bearer\",\n  \"expiresAt\": \"2026-12-13T12:02:00Z\",\n  \"kullanici\": {\n    \"kullanici_id\": 2,\n    \"roller\": [\n      \"AKADEMISYEN\"\n    ]\n  }\n}",
+              "_postman_previewlanguage": "json"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    const result = pm.response.json();",
+                  "    const teacherToken = result?.accessToken;",
+                  "    const akademisyenId = result?.kullanici?.kullanici_id;",
+                  "    if (teacherToken != null) pm.environment.set(\"teacherToken\", String(teacherToken));",
+                  "    if (akademisyenId != null) pm.environment.set(\"akademisyenId\", String(akademisyenId));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Öğrenci girişi",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"eposta\": \"{{studentEmail}}\",\n  \"parola\": \"{{demoPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "AccountController.login\n\nAccountService.login → AcademicUserRepository.findByEposta, BCrypt, JwtService.issue\n\ngiris_gecmisi ve kullanici_oturum; mevcut profil ve roller okunur."
+          },
+          "response": [
+            {
+              "name": "Beklenen 200",
+              "originalRequest": {
+                "method": "POST",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/auth/login",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "auth",
+                    "login"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"eposta\": \"{{studentEmail}}\",\n  \"parola\": \"{{demoPassword}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "AccountController.login\n\nAccountService.login → AcademicUserRepository.findByEposta, BCrypt, JwtService.issue\n\ngiris_gecmisi ve kullanici_oturum; mevcut profil ve roller okunur."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"accessToken\": \"<oturuma özgü JWT>\",\n  \"tokenType\": \"Bearer\",\n  \"expiresAt\": \"2026-12-13T12:02:00Z\",\n  \"kullanici\": {\n    \"kullanici_id\": 4,\n    \"roller\": [\n      \"OGRENCI\"\n    ]\n  }\n}",
+              "_postman_previewlanguage": "json"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    const result = pm.response.json();",
+                  "    const studentToken = result?.accessToken;",
+                  "    const ogrenciId = result?.kullanici?.kullanici_id;",
+                  "    if (studentToken != null) pm.environment.set(\"studentToken\", String(studentToken));",
+                  "    if (ogrenciId != null) pm.environment.set(\"ogrenciId\", String(ogrenciId));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Öğrencinin ders ve grup kimliğini al",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/academic/me/offerings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "academic",
+                "me",
+                "offerings"
+              ]
+            },
+            "description": "CourseController.myCourses\n\nCatalogRepository.rows; JWT kimliği ve ders/grup eşlemesi\n\nfn_aktif_ders_kaydi, acilan_ders, ders ve ders_grubu; salt okuma."
+          },
+          "response": [
+            {
+              "name": "Beklenen 200",
+              "originalRequest": {
+                "method": "GET",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{studentToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/academic/me/offerings",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "academic",
+                    "me",
+                    "offerings"
+                  ]
+                },
+                "description": "CourseController.myCourses\n\nCatalogRepository.rows; JWT kimliği ve ders/grup eşlemesi\n\nfn_aktif_ders_kaydi, acilan_ders, ders ve ders_grubu; salt okuma."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "[\n  {\n    \"acilan_ders_id\": 1,\n    \"ders_id\": 1,\n    \"donem_id\": 1,\n    \"akademisyen_id\": 2,\n    \"sube_kodu\": \"01\",\n    \"kontenjan\": 30,\n    \"sinif_id\": 1,\n    \"aktif_mi\": true,\n    \"grup_id\": 1,\n    \"ders_kodu\": \"YZM305\",\n    \"ders_adi\": \"Yazılım Tasarımı ve Mimarisi\"\n  }\n]",
+              "_postman_previewlanguage": "json"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    const result = pm.response.json();",
+                  "    const acilanDersId = result?.[0]?.acilan_ders_id;",
+                  "    const grupId = result?.[0]?.grup_id;",
+                  "    const seedDonemId = result?.[0]?.donem_id;",
+                  "    if (acilanDersId != null) pm.environment.set(\"acilanDersId\", String(acilanDersId));",
+                  "    if (grupId != null) pm.environment.set(\"grupId\", String(grupId));",
+                  "    if (seedDonemId != null) pm.environment.set(\"seedDonemId\", String(seedDonemId));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Canlı sunum",
+      "item": [
+        {
+          "name": "JWT olmadan profil iste",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/academic/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "academic",
+                "me"
+              ]
+            },
+            "description": "SecurityConfig.apiSecurity\n\nBearer zinciri; AccountController.me çalışmaz.\n\nUygulama veri tabanına iş kaydı yazmaz."
+          },
+          "response": [
+            {
+              "name": "Beklenen 401",
+              "originalRequest": {
+                "method": "GET",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/academic/me",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "academic",
+                    "me"
+                  ]
+                },
+                "description": "SecurityConfig.apiSecurity\n\nBearer zinciri; AccountController.me çalışmaz.\n\nUygulama veri tabanına iş kaydı yazmaz."
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"status\": 401,\n  \"error\": \"Unauthorized\"\n}",
+              "_postman_previewlanguage": "json"
+            }
+          ]
+        },
+        {
+          "name": "Öğrenciyle admin işlemi dene",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/academic/reports",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "academic",
+                "reports"
+              ]
+            },
+            "description": "ReportController.overview\n\nAcademicAccess.admin → ApiProblem.forbidden\n\nRapor sorgusu çalışmaz."
+          },
+          "response": [
+            {
+              "name": "Beklenen 403",
+              "originalRequest": {
+                "method": "GET",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{studentToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/academic/reports",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "academic",
+                    "reports"
+                  ]
+                },
+                "description": "ReportController.overview\n\nAcademicAccess.admin → ApiProblem.forbidden\n\nRapor sorgusu çalışmaz."
+              },
+              "status": "Forbidden",
+              "code": 403,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": \"Bu işlem için yetkiniz yok.\"\n}",
+              "_postman_previewlanguage": "json"
+            }
+          ]
+        },
+        {
+          "name": "Fakülte oluştur",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/academic/faculties",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "academic",
+                "faculties"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ad\": \"{{facultyName}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "CatalogController.createFaculty\n\nCatalogService.createFaculty → CatalogRepository.mappedRow\n\nfakulte INSERT / RETURNING."
+          },
+          "response": [
+            {
+              "name": "Beklenen 200",
+              "originalRequest": {
+                "method": "POST",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/academic/faculties",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "academic",
+                    "faculties"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"ad\": \"{{facultyName}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "CatalogController.createFaculty\n\nCatalogService.createFaculty → CatalogRepository.mappedRow\n\nfakulte INSERT / RETURNING."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"fakulte_id\": 9,\n  \"ad\": \"Sunum Fakültesi\"\n}",
+              "_postman_previewlanguage": "json"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    const result = pm.response.json();",
+                  "    const fakulteId = result?.fakulte_id;",
+                  "    if (fakulteId != null) pm.environment.set(\"fakulteId\", String(fakulteId));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Bölüm oluştur",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/academic/departments",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "academic",
+                "departments"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fakulteId\": {{fakulteId}},\n  \"ad\": \"Yazılım Bölümü\",\n  \"kod\": \"{{departmentCode}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "CatalogController.createDepartment\n\nCatalogService.createDepartment → CatalogRepository.mappedRow\n\nbolum INSERT; fakulte FK."
+          },
+          "response": [
+            {
+              "name": "Beklenen 200",
+              "originalRequest": {
+                "method": "POST",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/academic/departments",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "academic",
+                    "departments"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"fakulteId\": {{fakulteId}},\n  \"ad\": \"Yazılım Bölümü\",\n  \"kod\": \"{{departmentCode}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "CatalogController.createDepartment\n\nCatalogService.createDepartment → CatalogRepository.mappedRow\n\nbolum INSERT; fakulte FK."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"bolum_id\": 9,\n  \"fakulte_id\": 9,\n  \"ad\": \"Yazılım Bölümü\",\n  \"bolum_kodu\": \"S2026\"\n}",
+              "_postman_previewlanguage": "json"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    const result = pm.response.json();",
+                  "    const bolumId = result?.bolum_id;",
+                  "    if (bolumId != null) pm.environment.set(\"bolumId\", String(bolumId));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Akademik sınıf oluştur",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/academic/classes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "academic",
+                "classes"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"bolumId\": {{bolumId}},\n  \"ad\": \"Üçüncü sınıf\",\n  \"duzey\": 3\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "CatalogController.createClass\n\nCatalogService.createClass/checkAdvisor → CatalogRepository.mappedRow\n\nakademik_sinif INSERT; danışman gönderilirse aktif rol ve aynı bölüm."
+          },
+          "response": [
+            {
+              "name": "Beklenen 200",
+              "originalRequest": {
+                "method": "POST",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/academic/classes",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "academic",
+                    "classes"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"bolumId\": {{bolumId}},\n  \"ad\": \"Üçüncü sınıf\",\n  \"duzey\": 3\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "CatalogController.createClass\n\nCatalogService.createClass/checkAdvisor → CatalogRepository.mappedRow\n\nakademik_sinif INSERT; danışman gönderilirse aktif rol ve aynı bölüm."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"sinif_id\": 9,\n  \"bolum_id\": 9,\n  \"ad\": \"Üçüncü sınıf\",\n  \"duzey\": 3,\n  \"danisman_id\": null\n}",
+              "_postman_previewlanguage": "json"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    const result = pm.response.json();",
+                  "    const sinifId = result?.sinif_id;",
+                  "    if (sinifId != null) pm.environment.set(\"sinifId\", String(sinifId));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Öğrenci kaydı oluştur",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "register"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sicil\": \"{{newStudentNumber}}\",\n  \"ad\": \"Deniz\",\n  \"soyad\": \"Yılmaz\",\n  \"eposta\": \"{{newStudentEmail}}\",\n  \"parola\": \"{{demoPassword}}\",\n  \"bolumId\": {{bolumId}},\n  \"sinifDuzeyi\": 3,\n  \"girisYili\": 2024\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "AccountController.register\n\nAccountService.create → JPA saveAndFlush → StudentProfileCreator.profileWriter → rol ve denetim\n\nkullanici (pasif), ogrenci_profil, kullanici_rol ve denetim_kaydi INSERT."
+          },
+          "response": [
+            {
+              "name": "Beklenen 201",
+              "originalRequest": {
+                "method": "POST",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/auth/register",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "auth",
+                    "register"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"sicil\": \"{{newStudentNumber}}\",\n  \"ad\": \"Deniz\",\n  \"soyad\": \"Yılmaz\",\n  \"eposta\": \"{{newStudentEmail}}\",\n  \"parola\": \"{{demoPassword}}\",\n  \"bolumId\": {{bolumId}},\n  \"sinifDuzeyi\": 3,\n  \"girisYili\": 2024\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "AccountController.register\n\nAccountService.create → JPA saveAndFlush → StudentProfileCreator.profileWriter → rol ve denetim\n\nkullanici (pasif), ogrenci_profil, kullanici_rol ve denetim_kaydi INSERT."
+              },
+              "status": "Created",
+              "code": 201,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"kullanici_id\": 12,\n  \"okul_no_veya_sicil\": \"SUNUM-12\",\n  \"ad\": \"Deniz\",\n  \"soyad\": \"Yılmaz\",\n  \"kurumsal_eposta\": \"sunum-12@demo.example\",\n  \"aktif_mi\": false,\n  \"bolum_id\": 9,\n  \"danisman_id\": null,\n  \"sinif_duzeyi\": 3,\n  \"giris_yili\": 2024,\n  \"unvan\": null,\n  \"ofis_no\": null,\n  \"roller\": [\n    \"OGRENCI\"\n  ]\n}",
+              "_postman_previewlanguage": "json"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "    const result = pm.response.json();",
+                  "    const kullaniciId = result?.kullanici_id;",
+                  "    if (kullaniciId != null) pm.environment.set(\"kullaniciId\", String(kullaniciId));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Pasif öğrenci girişi reddi",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"eposta\": \"{{newStudentEmail}}\",\n  \"parola\": \"{{demoPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "AccountController.login\n\nAccountService.login → AcademicUserRepository.findByEposta, BCrypt, JwtService.issue\n\ngiris_gecmisi ve kullanici_oturum; mevcut profil ve roller okunur."
+          },
+          "response": [
+            {
+              "name": "Beklenen 401",
+              "originalRequest": {
+                "method": "POST",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/auth/login",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "auth",
+                    "login"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"eposta\": \"{{newStudentEmail}}\",\n  \"parola\": \"{{demoPassword}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "AccountController.login\n\nAccountService.login → AcademicUserRepository.findByEposta, BCrypt, JwtService.issue\n\ngiris_gecmisi ve kullanici_oturum; mevcut profil ve roller okunur."
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": \"Giriş bilgileri geçersiz veya hesap pasif.\"\n}",
+              "_postman_previewlanguage": "json"
+            }
+          ]
+        },
+        {
+          "name": "Yeni öğrenciyi etkinleştir",
+          "request": {
+            "method": "PATCH",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/academic/users/{{kullaniciId}}/activation?aktif=true",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "academic",
+                "users",
+                "{{kullaniciId}}",
+                "activation"
+              ],
+              "query": [
+                {
+                  "key": "aktif",
+                  "value": "true"
+                }
+              ]
+            },
+            "description": "AccountController.activate\n\nAccountService.activation → yönetim kilidi, JdbcTemplate.update\n\nkullanici.aktif_mi UPDATE ve denetim kaydı."
+          },
+          "response": [
+            {
+              "name": "Beklenen 204",
+              "originalRequest": {
+                "method": "PATCH",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/academic/users/{{kullaniciId}}/activation?aktif=true",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "academic",
+                    "users",
+                    "{{kullaniciId}}",
+                    "activation"
+                  ],
+                  "query": [
+                    {
+                      "key": "aktif",
+                      "value": "true"
+                    }
+                  ]
+                },
+                "description": "AccountController.activate\n\nAccountService.activation → yönetim kilidi, JdbcTemplate.update\n\nkullanici.aktif_mi UPDATE ve denetim kaydı."
+              },
+              "status": "No Content",
+              "code": 204,
+              "header": [],
+              "body": "",
+              "_postman_previewlanguage": "json"
+            }
+          ]
+        },
+        {
+          "name": "Yeni öğrenci girişi",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"eposta\": \"{{newStudentEmail}}\",\n  \"parola\": \"{{demoPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "AccountController.login\n\nAccountService.login → AcademicUserRepository.findByEposta, BCrypt, JwtService.issue\n\ngiris_gecmisi ve kullanici_oturum; mevcut profil ve roller okunur."
+          },
+          "response": [
+            {
+              "name": "Beklenen 200",
+              "originalRequest": {
+                "method": "POST",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/auth/login",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "auth",
+                    "login"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"eposta\": \"{{newStudentEmail}}\",\n  \"parola\": \"{{demoPassword}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "AccountController.login\n\nAccountService.login → AcademicUserRepository.findByEposta, BCrypt, JwtService.issue\n\ngiris_gecmisi ve kullanici_oturum; mevcut profil ve roller okunur."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"accessToken\": \"<oturuma özgü JWT>\",\n  \"tokenType\": \"Bearer\",\n  \"expiresAt\": \"2026-12-13T12:02:00Z\",\n  \"kullanici\": {\n    \"kullanici_id\": 12,\n    \"roller\": [\n      \"OGRENCI\"\n    ]\n  }\n}",
+              "_postman_previewlanguage": "json"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    const result = pm.response.json();",
+                  "    const newStudentToken = result?.accessToken;",
+                  "    const kullaniciId = result?.kullanici?.kullanici_id;",
+                  "    if (newStudentToken != null) pm.environment.set(\"newStudentToken\", String(newStudentToken));",
+                  "    if (kullaniciId != null) pm.environment.set(\"kullaniciId\", String(kullaniciId));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Yeni öğrencinin profilini görüntüle",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{newStudentToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/academic/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "academic",
+                "me"
+              ]
+            },
+            "description": "AccountController.me\n\nAccountService.profile → JdbcTemplate RowMapper → AccountResponse.Profile\n\nkullanici, rol ve etkin rolün profili salt okunur."
+          },
+          "response": [
+            {
+              "name": "Beklenen 200",
+              "originalRequest": {
+                "method": "GET",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{newStudentToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/academic/me",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "academic",
+                    "me"
+                  ]
+                },
+                "description": "AccountController.me\n\nAccountService.profile → JdbcTemplate RowMapper → AccountResponse.Profile\n\nkullanici, rol ve etkin rolün profili salt okunur."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"kullanici_id\": 12,\n  \"okul_no_veya_sicil\": \"SUNUM-12\",\n  \"ad\": \"Deniz\",\n  \"soyad\": \"Yılmaz\",\n  \"kurumsal_eposta\": \"sunum-12@demo.example\",\n  \"aktif_mi\": true,\n  \"bolum_id\": 9,\n  \"danisman_id\": null,\n  \"sinif_duzeyi\": 3,\n  \"giris_yili\": 2024,\n  \"unvan\": null,\n  \"ofis_no\": null,\n  \"roller\": [\n    \"OGRENCI\"\n  ]\n}",
+              "_postman_previewlanguage": "json"
+            }
+          ]
+        },
+        {
+          "name": "Kendi profil adını düzenle",
+          "request": {
+            "method": "PUT",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{newStudentToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/academic/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "academic",
+                "me"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ad\": \"Deniz\",\n  \"soyad\": \"Sunum\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "AccountController.update\n\nAccountService.update → JdbcTemplate.update → profile\n\nkullanici.ad ve soyad UPDATE."
+          },
+          "response": [
+            {
+              "name": "Beklenen 200",
+              "originalRequest": {
+                "method": "PUT",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{newStudentToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/academic/me",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "academic",
+                    "me"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"ad\": \"Deniz\",\n  \"soyad\": \"Sunum\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "AccountController.update\n\nAccountService.update → JdbcTemplate.update → profile\n\nkullanici.ad ve soyad UPDATE."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"kullanici_id\": 12,\n  \"okul_no_veya_sicil\": \"SUNUM-12\",\n  \"ad\": \"Deniz\",\n  \"soyad\": \"Sunum\",\n  \"kurumsal_eposta\": \"sunum-12@demo.example\",\n  \"aktif_mi\": true,\n  \"bolum_id\": 9,\n  \"danisman_id\": null,\n  \"sinif_duzeyi\": 3,\n  \"giris_yili\": 2024,\n  \"unvan\": null,\n  \"ofis_no\": null,\n  \"roller\": [\n    \"OGRENCI\"\n  ]\n}",
+              "_postman_previewlanguage": "json"
+            }
+          ]
+        },
+        {
+          "name": "Akademisyen ofisini düzenle",
+          "request": {
+            "method": "PATCH",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{teacherToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/academic/me/instructor-profile",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "academic",
+                "me",
+                "instructor-profile"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ofisNo\": \"B-204\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "AccountController.updateOffice\n\nAccountService.updateOffice → kullanıcı satır kilidi ve etkin rol kontrolü\n\nakademisyen_profil.ofis_no UPDATE."
+          },
+          "response": [
+            {
+              "name": "Beklenen 200",
+              "originalRequest": {
+                "method": "PATCH",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{teacherToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/academic/me/instructor-profile",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "academic",
+                    "me",
+                    "instructor-profile"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"ofisNo\": \"B-204\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "AccountController.updateOffice\n\nAccountService.updateOffice → kullanıcı satır kilidi ve etkin rol kontrolü\n\nakademisyen_profil.ofis_no UPDATE."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"kullanici_id\": 2,\n  \"ofis_no\": \"B-204\",\n  \"roller\": [\n    \"AKADEMISYEN\"\n  ]\n}",
+              "_postman_previewlanguage": "json"
+            }
+          ]
+        },
+        {
+          "name": "Akademik dönem oluştur",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/academic/semesters",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "academic",
+                "semesters"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"yil\": {{sunumYili}},\n  \"tip\": \"Bahar\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "CatalogController.createSemester\n\nCatalogService.createSemester → CatalogRepository.mappedRow\n\nakademik_donem INSERT; (yil,donem_tipi) benzersiz."
+          },
+          "response": [
+            {
+              "name": "Beklenen 200",
+              "originalRequest": {
+                "method": "POST",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/academic/semesters",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "academic",
+                    "semesters"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"yil\": {{sunumYili}},\n  \"tip\": \"Bahar\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "CatalogController.createSemester\n\nCatalogService.createSemester → CatalogRepository.mappedRow\n\nakademik_donem INSERT; (yil,donem_tipi) benzersiz."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"donem_id\": 9,\n  \"yil\": 2030,\n  \"donem_tipi\": \"Bahar\",\n  \"aktif_mi\": false\n}",
+              "_postman_previewlanguage": "json"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    const result = pm.response.json();",
+                  "    const donemId = result?.donem_id;",
+                  "    if (donemId != null) pm.environment.set(\"donemId\", String(donemId));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Dönemi etkinleştir",
+          "request": {
+            "method": "PUT",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/academic/semesters/{{donemId}}/active",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "academic",
+                "semesters",
+                "{{donemId}}",
+                "active"
+              ]
+            },
+            "description": "CatalogController.activateSemester\n\nCatalogService.activateSemester → lockSchedule ve iki UPDATE\n\nakademik_donem; önce eski aktif dönem, ardından hedef dönem."
+          },
+          "response": [
+            {
+              "name": "Beklenen 200",
+              "originalRequest": {
+                "method": "PUT",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/academic/semesters/{{donemId}}/active",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "academic",
+                    "semesters",
+                    "{{donemId}}",
+                    "active"
+                  ]
+                },
+                "description": "CatalogController.activateSemester\n\nCatalogService.activateSemester → lockSchedule ve iki UPDATE\n\nakademik_donem; önce eski aktif dönem, ardından hedef dönem."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"donem_id\": 9,\n  \"yil\": 2030,\n  \"donem_tipi\": \"Bahar\",\n  \"aktif_mi\": true\n}",
+              "_postman_previewlanguage": "json"
+            }
+          ]
+        },
+        {
+          "name": "Fiziksel derslik oluştur",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/academic/classrooms",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "academic",
+                "classrooms"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"bina\": \"{{roomBuilding}}\",\n  \"oda\": \"101\",\n  \"kapasite\": 40\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "CatalogController.createRoom\n\nCatalogService.createRoom → CatalogRepository.mappedRow\n\nderslik INSERT."
+          },
+          "response": [
+            {
+              "name": "Beklenen 200",
+              "originalRequest": {
+                "method": "POST",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/academic/classrooms",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "academic",
+                    "classrooms"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"bina\": \"{{roomBuilding}}\",\n  \"oda\": \"101\",\n  \"kapasite\": 40\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "CatalogController.createRoom\n\nCatalogService.createRoom → CatalogRepository.mappedRow\n\nderslik INSERT."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"derslik_id\": 9,\n  \"bina_adi\": \"Sunum Binası\",\n  \"oda_kodu\": \"101\",\n  \"kapasite\": 40\n}",
+              "_postman_previewlanguage": "json"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    const result = pm.response.json();",
+                  "    const derslikId = result?.derslik_id;",
+                  "    if (derslikId != null) pm.environment.set(\"derslikId\", String(derslikId));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Katalog dersi oluştur",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/academic/courses",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "academic",
+                "courses"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"bolumId\": {{bolumId}},\n  \"kod\": \"{{courseCode}}\",\n  \"ad\": \"Yazılım Tasarımı Sunumu\",\n  \"kredi\": 3,\n  \"akts\": 5\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "CatalogController.createCourse\n\nCatalogService.createCourse → CatalogRepository.mappedRow\n\nders INSERT; bölüm FK."
+          },
+          "response": [
+            {
+              "name": "Beklenen 200",
+              "originalRequest": {
+                "method": "POST",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/academic/courses",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "academic",
+                    "courses"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"bolumId\": {{bolumId}},\n  \"kod\": \"{{courseCode}}\",\n  \"ad\": \"Yazılım Tasarımı Sunumu\",\n  \"kredi\": 3,\n  \"akts\": 5\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "CatalogController.createCourse\n\nCatalogService.createCourse → CatalogRepository.mappedRow\n\nders INSERT; bölüm FK."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"ders_id\": 9,\n  \"bolum_id\": 9,\n  \"ders_kodu\": \"S2026-D\",\n  \"ders_adi\": \"Yazılım Tasarımı Sunumu\",\n  \"kredi\": 3,\n  \"akts\": 5\n}",
+              "_postman_previewlanguage": "json"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    const result = pm.response.json();",
+                  "    const dersId = result?.ders_id;",
+                  "    if (dersId != null) pm.environment.set(\"dersId\", String(dersId));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Şube aç ve otomatik grubu al",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/academic/offerings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "academic",
+                "offerings"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"dersId\": {{dersId}},\n  \"donemId\": {{donemId}},\n  \"akademisyenId\": {{akademisyenId}},\n  \"sube\": \"01\",\n  \"kontenjan\": 1,\n  \"sinifId\": {{sinifId}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "CourseController.open\n\nCourseService.open → CatalogRepository.id → groupDetail\n\nacilan_ders INSERT; trg_ders_grubu → ders_grubu INSERT."
+          },
+          "response": [
+            {
+              "name": "Beklenen 200",
+              "originalRequest": {
+                "method": "POST",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/academic/offerings",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "academic",
+                    "offerings"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"dersId\": {{dersId}},\n  \"donemId\": {{donemId}},\n  \"akademisyenId\": {{akademisyenId}},\n  \"sube\": \"01\",\n  \"kontenjan\": 1,\n  \"sinifId\": {{sinifId}}\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "CourseController.open\n\nCourseService.open → CatalogRepository.id → groupDetail\n\nacilan_ders INSERT; trg_ders_grubu → ders_grubu INSERT."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"acilan_ders_id\": 9,\n  \"ders_id\": 9,\n  \"donem_id\": 9,\n  \"akademisyen_id\": 2,\n  \"sube_kodu\": \"01\",\n  \"kontenjan\": 1,\n  \"sinif_id\": 9,\n  \"aktif_mi\": true,\n  \"grup_id\": 9,\n  \"grup_adi\": \"S2026-D / 01\"\n}",
+              "_postman_previewlanguage": "json"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    const result = pm.response.json();",
+                  "    const sunumDersId = result?.acilan_ders_id;",
+                  "    const sunumGrupId = result?.grup_id;",
+                  "    if (sunumDersId != null) pm.environment.set(\"sunumDersId\", String(sunumDersId));",
+                  "    if (sunumGrupId != null) pm.environment.set(\"sunumGrupId\", String(sunumGrupId));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "İkinci şubeyi aç",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/academic/offerings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "academic",
+                "offerings"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"dersId\": {{dersId}},\n  \"donemId\": {{donemId}},\n  \"akademisyenId\": {{akademisyenId}},\n  \"sube\": \"02\",\n  \"kontenjan\": 1,\n  \"sinifId\": {{sinifId}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "CourseController.open\n\nCourseService.open → CatalogRepository.id → groupDetail\n\nAynı ders/dönem için farklı sube_kodu; otomatik ikinci grup."
+          },
+          "response": [
+            {
+              "name": "Beklenen 200",
+              "originalRequest": {
+                "method": "POST",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/academic/offerings",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "academic",
+                    "offerings"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"dersId\": {{dersId}},\n  \"donemId\": {{donemId}},\n  \"akademisyenId\": {{akademisyenId}},\n  \"sube\": \"02\",\n  \"kontenjan\": 1,\n  \"sinifId\": {{sinifId}}\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "CourseController.open\n\nCourseService.open → CatalogRepository.id → groupDetail\n\nAynı ders/dönem için farklı sube_kodu; otomatik ikinci grup."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"acilan_ders_id\": 10,\n  \"ders_id\": 9,\n  \"donem_id\": 9,\n  \"akademisyen_id\": 2,\n  \"sube_kodu\": \"02\",\n  \"kontenjan\": 1,\n  \"sinif_id\": 9,\n  \"aktif_mi\": true,\n  \"grup_id\": 10,\n  \"grup_adi\": \"S2026-D / 02\"\n}",
+              "_postman_previewlanguage": "json"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    const result = pm.response.json();",
+                  "    const ikinciDersId = result?.acilan_ders_id;",
+                  "    if (ikinciDersId != null) pm.environment.set(\"ikinciDersId\", String(ikinciDersId));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Öğrenciyi şubeye kaydet",
+          "request": {
+            "method": "PUT",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/academic/offerings/{{sunumDersId}}/students/{{kullaniciId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "academic",
+                "offerings",
+                "{{sunumDersId}}",
+                "students",
+                "{{kullaniciId}}"
+              ]
+            },
+            "description": "CourseController.enroll\n\nCourseService.enrollment → CatalogRepository.update\n\nsp_ogrenci_ders_kaydi, fn_aktif_ders_kaydi ve trg_ders_kaydi_gecmis. ogrenci_ders_kayit ve geçmiş INSERT."
+          },
+          "response": [
+            {
+              "name": "Beklenen 200",
+              "originalRequest": {
+                "method": "PUT",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/academic/offerings/{{sunumDersId}}/students/{{kullaniciId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "academic",
+                    "offerings",
+                    "{{sunumDersId}}",
+                    "students",
+                    "{{kullaniciId}}"
+                  ]
+                },
+                "description": "CourseController.enroll\n\nCourseService.enrollment → CatalogRepository.update\n\nsp_ogrenci_ders_kaydi, fn_aktif_ders_kaydi ve trg_ders_kaydi_gecmis. ogrenci_ders_kayit ve geçmiş INSERT."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [],
+              "body": "",
+              "_postman_previewlanguage": "json"
+            }
+          ]
+        },
+        {
+          "name": "Tekrarlanan kayıt aynı sonucu verir",
+          "request": {
+            "method": "PUT",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/academic/offerings/{{sunumDersId}}/students/{{kullaniciId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "academic",
+                "offerings",
+                "{{sunumDersId}}",
+                "students",
+                "{{kullaniciId}}"
+              ]
+            },
+            "description": "CourseController.enroll\n\nCourseService.enrollment → CatalogRepository.update\n\nsp_ogrenci_ders_kaydi, fn_aktif_ders_kaydi ve trg_ders_kaydi_gecmis. ogrenci_ders_kayit ve geçmiş INSERT.\n\nVar olan aktif kayıt için prosedür erken döner. Yeni kayıt ve yeni durum geçmişi oluşmaz. CourseService API denetim satırı yine yazabilir."
+          },
+          "response": [
+            {
+              "name": "Beklenen 200",
+              "originalRequest": {
+                "method": "PUT",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/academic/offerings/{{sunumDersId}}/students/{{kullaniciId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "academic",
+                    "offerings",
+                    "{{sunumDersId}}",
+                    "students",
+                    "{{kullaniciId}}"
+                  ]
+                },
+                "description": "CourseController.enroll\n\nCourseService.enrollment → CatalogRepository.update\n\nsp_ogrenci_ders_kaydi, fn_aktif_ders_kaydi ve trg_ders_kaydi_gecmis. ogrenci_ders_kayit ve geçmiş INSERT.\n\nVar olan aktif kayıt için prosedür erken döner. Yeni kayıt ve yeni durum geçmişi oluşmaz. CourseService API denetim satırı yine yazabilir."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [],
+              "body": "",
+              "_postman_previewlanguage": "json"
+            }
+          ]
+        },
+        {
+          "name": "Dolu şubeye ikinci kayıt reddi",
+          "request": {
+            "method": "PUT",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/academic/offerings/{{sunumDersId}}/students/{{ogrenciId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "academic",
+                "offerings",
+                "{{sunumDersId}}",
+                "students",
+                "{{ogrenciId}}"
+              ]
+            },
+            "description": "CourseController.enroll\n\nCourseService.enrollment → CatalogRepository.update\n\nsp_ogrenci_ders_kaydi, fn_aktif_ders_kaydi ve trg_ders_kaydi_gecmis. ogrenci_ders_kayit ve geçmiş INSERT.\n\nBir kontenjanlı şubeye önce yeni öğrenciyi kaydet."
+          },
+          "response": [
+            {
+              "name": "Beklenen 409",
+              "originalRequest": {
+                "method": "PUT",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/academic/offerings/{{sunumDersId}}/students/{{ogrenciId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "academic",
+                    "offerings",
+                    "{{sunumDersId}}",
+                    "students",
+                    "{{ogrenciId}}"
+                  ]
+                },
+                "description": "CourseController.enroll\n\nCourseService.enrollment → CatalogRepository.update\n\nsp_ogrenci_ders_kaydi, fn_aktif_ders_kaydi ve trg_ders_kaydi_gecmis. ogrenci_ders_kayit ve geçmiş INSERT.\n\nBir kontenjanlı şubeye önce yeni öğrenciyi kaydet."
+              },
+              "status": "Conflict",
+              "code": 409,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": \"İşlem mevcut kayıtlarla veya veri kurallarıyla çakışıyor.\"\n}",
+              "_postman_previewlanguage": "json"
+            }
+          ]
+        },
+        {
+          "name": "Grup üyelerini listele",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{newStudentToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/academic/groups/{{sunumGrupId}}/members",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "academic",
+                "groups",
+                "{{sunumGrupId}}",
+                "members"
+              ]
+            },
+            "description": "CourseController.members\n\nAcademicAccess.course/requireRead → CatalogRepository.rows\n\nders_grubu, acilan_ders ve fn_aktif_ders_kaydi; öğretmen yönetici olarak döner."
+          },
+          "response": [
+            {
+              "name": "Beklenen 200",
+              "originalRequest": {
+                "method": "GET",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{newStudentToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/academic/groups/{{sunumGrupId}}/members",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "academic",
+                    "groups",
+                    "{{sunumGrupId}}",
+                    "members"
+                  ]
+                },
+                "description": "CourseController.members\n\nAcademicAccess.course/requireRead → CatalogRepository.rows\n\nders_grubu, acilan_ders ve fn_aktif_ders_kaydi; öğretmen yönetici olarak döner."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "[\n  {\n    \"kullanici_id\": 2,\n    \"ad\": \"Emre\",\n    \"soyad\": \"Öğretim\",\n    \"yonetici\": true\n  },\n  {\n    \"kullanici_id\": 12,\n    \"ad\": \"Deniz\",\n    \"soyad\": \"Sunum\",\n    \"yonetici\": false\n  }\n]",
+              "_postman_previewlanguage": "json"
+            }
+          ]
+        },
+        {
+          "name": "Haftalık ders programı oluştur",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{teacherToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/academic/offerings/{{sunumDersId}}/schedule",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "academic",
+                "offerings",
+                "{{sunumDersId}}",
+                "schedule"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"derslikId\": {{derslikId}},\n  \"gun\": \"Pazar\",\n  \"baslangic\": \"14:00\",\n  \"bitis\": \"15:00\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "CourseController.schedule\n\nCourseService.schedule → CourseTimePolicy.checkSchedule → CatalogRepository.row; CourseEvent\n\nders_programi ve akademik_bildirim_olayi INSERT. Ortak 41921 kilidi."
+          },
+          "response": [
+            {
+              "name": "Beklenen 200",
+              "originalRequest": {
+                "method": "POST",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{teacherToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/academic/offerings/{{sunumDersId}}/schedule",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "academic",
+                    "offerings",
+                    "{{sunumDersId}}",
+                    "schedule"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"derslikId\": {{derslikId}},\n  \"gun\": \"Pazar\",\n  \"baslangic\": \"14:00\",\n  \"bitis\": \"15:00\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "CourseController.schedule\n\nCourseService.schedule → CourseTimePolicy.checkSchedule → CatalogRepository.row; CourseEvent\n\nders_programi ve akademik_bildirim_olayi INSERT. Ortak 41921 kilidi."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"program_id\": 7,\n  \"acilan_ders_id\": 9,\n  \"derslik_id\": 9,\n  \"gun\": \"Pazar\",\n  \"baslangic_saati\": \"14:00:00\",\n  \"bitis_saati\": \"15:00:00\"\n}",
+              "_postman_previewlanguage": "json"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    const result = pm.response.json();",
+                  "    const programId = result?.program_id;",
+                  "    if (programId != null) pm.environment.set(\"programId\", String(programId));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Çakışan haftalık program reddi",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{teacherToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/academic/offerings/{{ikinciDersId}}/schedule",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "academic",
+                "offerings",
+                "{{ikinciDersId}}",
+                "schedule"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"derslikId\": {{derslikId}},\n  \"gun\": \"Pazar\",\n  \"baslangic\": \"14:00\",\n  \"bitis\": \"15:00\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "CourseController.schedule\n\nCourseService.schedule → CourseTimePolicy.checkSchedule → CatalogRepository.row; CourseEvent\n\nders_programi ve akademik_bildirim_olayi INSERT. Ortak 41921 kilidi."
+          },
+          "response": [
+            {
+              "name": "Beklenen 409",
+              "originalRequest": {
+                "method": "POST",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{teacherToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/academic/offerings/{{ikinciDersId}}/schedule",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "academic",
+                    "offerings",
+                    "{{ikinciDersId}}",
+                    "schedule"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"derslikId\": {{derslikId}},\n  \"gun\": \"Pazar\",\n  \"baslangic\": \"14:00\",\n  \"bitis\": \"15:00\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "CourseController.schedule\n\nCourseService.schedule → CourseTimePolicy.checkSchedule → CatalogRepository.row; CourseEvent\n\nders_programi ve akademik_bildirim_olayi INSERT. Ortak 41921 kilidi."
+              },
+              "status": "Conflict",
+              "code": 409,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": \"Haftalık programda derslik, akademisyen veya öğrenci çakışması var.\"\n}",
+              "_postman_previewlanguage": "json"
+            }
+          ]
+        },
+        {
+          "name": "Öğrencinin haftalık programı",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{newStudentToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/academic/me/schedule?donem={{donemId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "academic",
+                "me",
+                "schedule"
+              ],
+              "query": [
+                {
+                  "key": "donem",
+                  "value": "{{donemId}}"
+                }
+              ]
+            },
+            "description": "CourseController.mySchedule\n\nCatalogRepository.rows → öğrenci View\n\nvw_ogrenci_ders_programi; üyelik fn_aktif_ders_kaydi üzerinden."
+          },
+          "response": [
+            {
+              "name": "Beklenen 200",
+              "originalRequest": {
+                "method": "GET",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{newStudentToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/academic/me/schedule?donem={{donemId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "academic",
+                    "me",
+                    "schedule"
+                  ],
+                  "query": [
+                    {
+                      "key": "donem",
+                      "value": "{{donemId}}"
+                    }
+                  ]
+                },
+                "description": "CourseController.mySchedule\n\nCatalogRepository.rows → öğrenci View\n\nvw_ogrenci_ders_programi; üyelik fn_aktif_ders_kaydi üzerinden."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "[\n  {\n    \"program_id\": 7,\n    \"acilan_ders_id\": 9,\n    \"derslik_id\": 9,\n    \"gun\": \"Pazar\",\n    \"baslangic_saati\": \"14:00:00\",\n    \"bitis_saati\": \"15:00:00\",\n    \"ogrenci_id\": 12,\n    \"donem_id\": 9\n  }\n]",
+              "_postman_previewlanguage": "json"
+            }
+          ]
+        },
+        {
+          "name": "Akademisyenin haftalık programı",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{teacherToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/academic/me/schedule?donem={{donemId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "academic",
+                "me",
+                "schedule"
+              ],
+              "query": [
+                {
+                  "key": "donem",
+                  "value": "{{donemId}}"
+                }
+              ]
+            },
+            "description": "CourseController.mySchedule\n\nCatalogRepository.rows → akademisyen View\n\nvw_akademisyen_ders_programi; akademisyen kimliği JWT’den."
+          },
+          "response": [
+            {
+              "name": "Beklenen 200",
+              "originalRequest": {
+                "method": "GET",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{teacherToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/academic/me/schedule?donem={{donemId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "academic",
+                    "me",
+                    "schedule"
+                  ],
+                  "query": [
+                    {
+                      "key": "donem",
+                      "value": "{{donemId}}"
+                    }
+                  ]
+                },
+                "description": "CourseController.mySchedule\n\nCatalogRepository.rows → akademisyen View\n\nvw_akademisyen_ders_programi; akademisyen kimliği JWT’den."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "[\n  {\n    \"program_id\": 7,\n    \"acilan_ders_id\": 9,\n    \"derslik_id\": 9,\n    \"gun\": \"Pazar\",\n    \"baslangic_saati\": \"14:00:00\",\n    \"bitis_saati\": \"15:00:00\",\n    \"akademisyen_id\": 2,\n    \"donem_id\": 9\n  }\n]",
+              "_postman_previewlanguage": "json"
+            }
+          ]
+        },
+        {
+          "name": "Ders temsilcisi ata",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{teacherToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/academic/offerings/{{sunumDersId}}/representatives",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "academic",
+                "offerings",
+                "{{sunumDersId}}",
+                "representatives"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ogrenciId\": {{kullaniciId}},\n  \"baslangic\": \"{{todayUtc}}\",\n  \"talepYetkisi\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "CourseController.assign\n\nCourseService.assignRepresentative → AcademicAccess.enrolled → CatalogRepository.row\n\nders_temsilcisi ve akademik_bildirim_olayi INSERT; aktif kayıt kontrolü."
+          },
+          "response": [
+            {
+              "name": "Beklenen 200",
+              "originalRequest": {
+                "method": "POST",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{teacherToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/academic/offerings/{{sunumDersId}}/representatives",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "academic",
+                    "offerings",
+                    "{{sunumDersId}}",
+                    "representatives"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"ogrenciId\": {{kullaniciId}},\n  \"baslangic\": \"{{todayUtc}}\",\n  \"talepYetkisi\": true\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "CourseController.assign\n\nCourseService.assignRepresentative → AcademicAccess.enrolled → CatalogRepository.row\n\nders_temsilcisi ve akademik_bildirim_olayi INSERT; aktif kayıt kontrolü."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"temsilci_id\": 2,\n  \"ogrenci_id\": 12,\n  \"acilan_ders_id\": 9,\n  \"yetki_baslangic\": \"2026-12-13\",\n  \"yetki_bitis\": null,\n  \"talep_yetkisi\": true,\n  \"sonlandirma_tarihi\": null\n}",
+              "_postman_previewlanguage": "json"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    const result = pm.response.json();",
+                  "    const temsilciId = result?.temsilci_id;",
+                  "    if (temsilciId != null) pm.environment.set(\"temsilciId\", String(temsilciId));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Tarihli ders oturumu oluştur",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{teacherToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/academic/offerings/{{sunumDersId}}/sessions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "academic",
+                "offerings",
+                "{{sunumDersId}}",
+                "sessions"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"derslikId\": {{derslikId}},\n  \"baslangic\": \"{{sessionStart}}\",\n  \"bitis\": \"{{sessionEnd}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "CourseController.createSession\n\nCourseService.createSession → CourseTimePolicy.checkSession → CatalogRepository.row\n\nders_oturumu INSERT. Haftalık ders_programi kaydı farklıdır."
+          },
+          "response": [
+            {
+              "name": "Beklenen 200",
+              "originalRequest": {
+                "method": "POST",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{teacherToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/academic/offerings/{{sunumDersId}}/sessions",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "academic",
+                    "offerings",
+                    "{{sunumDersId}}",
+                    "sessions"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"derslikId\": {{derslikId}},\n  \"baslangic\": \"{{sessionStart}}\",\n  \"bitis\": \"{{sessionEnd}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "CourseController.createSession\n\nCourseService.createSession → CourseTimePolicy.checkSession → CatalogRepository.row\n\nders_oturumu INSERT. Haftalık ders_programi kaydı farklıdır."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"oturum_id\": 13,\n  \"acilan_ders_id\": 9,\n  \"derslik_id\": 9,\n  \"baslangic\": \"2030-07-07T11:00:00Z\",\n  \"bitis\": \"2030-07-07T12:00:00Z\",\n  \"durum\": \"PLANLANDI\",\n  \"neden\": null,\n  \"degistiren_id\": 2\n}",
+              "_postman_previewlanguage": "json"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    const result = pm.response.json();",
+                  "    const oturumId = result?.oturum_id;",
+                  "    if (oturumId != null) pm.environment.set(\"oturumId\", String(oturumId));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Oturumu yapılacak olarak duyur",
+          "request": {
+            "method": "PATCH",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{teacherToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/academic/offerings/{{sunumDersId}}/sessions/{{oturumId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "academic",
+                "offerings",
+                "{{sunumDersId}}",
+                "sessions",
+                "{{oturumId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"durum\": \"YAPILACAK\",\n  \"neden\": \"Ders planlandığı saatte yapılacak.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "CourseController.changeSession\n\nCourseService.changeSession → CourseTimePolicy (erteleme) → CatalogRepository; Observer CourseEvent\n\nders_oturumu UPDATE. trg_ders_durum_gecmisi → geçmiş; akademik_bildirim_olayi INSERT, Resource teslimi.\n\nVarsayılan PLANLANDI durumundan geçer ve DERS_YAPILACAK bildirimi oluşturur."
+          },
+          "response": [
+            {
+              "name": "Beklenen 200",
+              "originalRequest": {
+                "method": "PATCH",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{teacherToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/academic/offerings/{{sunumDersId}}/sessions/{{oturumId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "academic",
+                    "offerings",
+                    "{{sunumDersId}}",
+                    "sessions",
+                    "{{oturumId}}"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"durum\": \"YAPILACAK\",\n  \"neden\": \"Ders planlandığı saatte yapılacak.\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "CourseController.changeSession\n\nCourseService.changeSession → CourseTimePolicy (erteleme) → CatalogRepository; Observer CourseEvent\n\nders_oturumu UPDATE. trg_ders_durum_gecmisi → geçmiş; akademik_bildirim_olayi INSERT, Resource teslimi.\n\nVarsayılan PLANLANDI durumundan geçer ve DERS_YAPILACAK bildirimi oluşturur."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"oturum_id\": 13,\n  \"acilan_ders_id\": 9,\n  \"derslik_id\": 9,\n  \"baslangic\": \"2030-07-07T11:00:00Z\",\n  \"bitis\": \"2030-07-07T12:00:00Z\",\n  \"durum\": \"YAPILACAK\",\n  \"neden\": \"Ders planlandığı saatte yapılacak.\",\n  \"degistiren_id\": 2\n}",
+              "_postman_previewlanguage": "json"
+            }
+          ]
+        },
+        {
+          "name": "Oturumu ertele",
+          "request": {
+            "method": "PATCH",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{teacherToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/academic/offerings/{{sunumDersId}}/sessions/{{oturumId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "academic",
+                "offerings",
+                "{{sunumDersId}}",
+                "sessions",
+                "{{oturumId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"durum\": \"ERTELENDI\",\n  \"neden\": \"Derslik değişikliği\",\n  \"yeniOturum\": {\n    \"derslikId\": {{derslikId}},\n    \"baslangic\": \"{{shiftedStart}}\",\n    \"bitis\": \"{{shiftedEnd}}\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "CourseController.changeSession\n\nCourseService.changeSession → CourseTimePolicy (erteleme) → CatalogRepository; Observer CourseEvent\n\nders_oturumu UPDATE. trg_ders_durum_gecmisi → geçmiş; akademik_bildirim_olayi INSERT, Resource teslimi.\n\nİptalden önce çalıştır. Erteleme aynı oturumun zamanını değiştirir."
+          },
+          "response": [
+            {
+              "name": "Beklenen 200",
+              "originalRequest": {
+                "method": "PATCH",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{teacherToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/academic/offerings/{{sunumDersId}}/sessions/{{oturumId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "academic",
+                    "offerings",
+                    "{{sunumDersId}}",
+                    "sessions",
+                    "{{oturumId}}"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"durum\": \"ERTELENDI\",\n  \"neden\": \"Derslik değişikliği\",\n  \"yeniOturum\": {\n    \"derslikId\": {{derslikId}},\n    \"baslangic\": \"{{shiftedStart}}\",\n    \"bitis\": \"{{shiftedEnd}}\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "CourseController.changeSession\n\nCourseService.changeSession → CourseTimePolicy (erteleme) → CatalogRepository; Observer CourseEvent\n\nders_oturumu UPDATE. trg_ders_durum_gecmisi → geçmiş; akademik_bildirim_olayi INSERT, Resource teslimi.\n\nİptalden önce çalıştır. Erteleme aynı oturumun zamanını değiştirir."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"oturum_id\": 13,\n  \"acilan_ders_id\": 9,\n  \"derslik_id\": 9,\n  \"baslangic\": \"2030-07-08T11:00:00Z\",\n  \"bitis\": \"2030-07-08T12:00:00Z\",\n  \"durum\": \"ERTELENDI\",\n  \"neden\": \"Derslik değişikliği\",\n  \"degistiren_id\": 2\n}",
+              "_postman_previewlanguage": "json"
+            }
+          ]
+        },
+        {
+          "name": "Oturumu iptal et",
+          "request": {
+            "method": "PATCH",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{teacherToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/academic/offerings/{{sunumDersId}}/sessions/{{oturumId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "academic",
+                "offerings",
+                "{{sunumDersId}}",
+                "sessions",
+                "{{oturumId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"durum\": \"IPTAL_EDILDI\",\n  \"neden\": \"Sunum provası\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "CourseController.changeSession\n\nCourseService.changeSession → CourseTimePolicy (erteleme) → CatalogRepository; Observer CourseEvent\n\nders_oturumu UPDATE. trg_ders_durum_gecmisi → geçmiş; akademik_bildirim_olayi INSERT, Resource teslimi.\n\nİptal terminal durumdur. Yeni öğrenci JWT’siyle STOMP bağlantısı veya aşağıdaki bildirim listesi kullanılır."
+          },
+          "response": [
+            {
+              "name": "Beklenen 200",
+              "originalRequest": {
+                "method": "PATCH",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{teacherToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/academic/offerings/{{sunumDersId}}/sessions/{{oturumId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "academic",
+                    "offerings",
+                    "{{sunumDersId}}",
+                    "sessions",
+                    "{{oturumId}}"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"durum\": \"IPTAL_EDILDI\",\n  \"neden\": \"Sunum provası\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "CourseController.changeSession\n\nCourseService.changeSession → CourseTimePolicy (erteleme) → CatalogRepository; Observer CourseEvent\n\nders_oturumu UPDATE. trg_ders_durum_gecmisi → geçmiş; akademik_bildirim_olayi INSERT, Resource teslimi.\n\nİptal terminal durumdur. Yeni öğrenci JWT’siyle STOMP bağlantısı veya aşağıdaki bildirim listesi kullanılır."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"oturum_id\": 13,\n  \"acilan_ders_id\": 9,\n  \"derslik_id\": 9,\n  \"baslangic\": \"2030-07-07T11:00:00Z\",\n  \"bitis\": \"2030-07-07T12:00:00Z\",\n  \"durum\": \"IPTAL_EDILDI\",\n  \"neden\": \"Sunum provası\",\n  \"degistiren_id\": 2\n}",
+              "_postman_previewlanguage": "json"
+            }
+          ]
+        },
+        {
+          "name": "Ders durum geçmişini getir",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{newStudentToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/academic/offerings/{{sunumDersId}}/sessions/{{oturumId}}/history",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "academic",
+                "offerings",
+                "{{sunumDersId}}",
+                "sessions",
+                "{{oturumId}}",
+                "history"
+              ]
+            },
+            "description": "CourseController.sessionHistory\n\nCatalogRepository.rows → ders_durum_gecmisi JOIN ders_oturumu\n\ntrg_ders_durum_gecmisi tarafından oluşturulan satırlar okunur."
+          },
+          "response": [
+            {
+              "name": "Beklenen 200",
+              "originalRequest": {
+                "method": "GET",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{newStudentToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/academic/offerings/{{sunumDersId}}/sessions/{{oturumId}}/history",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "academic",
+                    "offerings",
+                    "{{sunumDersId}}",
+                    "sessions",
+                    "{{oturumId}}",
+                    "history"
+                  ]
+                },
+                "description": "CourseController.sessionHistory\n\nCatalogRepository.rows → ders_durum_gecmisi JOIN ders_oturumu\n\ntrg_ders_durum_gecmisi tarafından oluşturulan satırlar okunur."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "[\n  {\n    \"gecmis_id\": 16,\n    \"oturum_id\": 13,\n    \"eski_durum\": \"PLANLANDI\",\n    \"yeni_durum\": \"YAPILACAK\",\n    \"eski_baslangic\": \"2030-07-07T11:00:00Z\",\n    \"yeni_baslangic\": \"2030-07-07T11:00:00Z\",\n    \"degistiren_id\": 2,\n    \"zaman\": \"2026-12-13T12:00:00Z\"\n  },\n  {\n    \"gecmis_id\": 17,\n    \"oturum_id\": 13,\n    \"eski_durum\": \"YAPILACAK\",\n    \"yeni_durum\": \"ERTELENDI\",\n    \"eski_baslangic\": \"2030-07-07T11:00:00Z\",\n    \"yeni_baslangic\": \"2030-07-08T11:00:00Z\",\n    \"degistiren_id\": 2,\n    \"zaman\": \"2026-12-13T12:00:00Z\"\n  }\n]",
+              "_postman_previewlanguage": "json"
+            }
+          ]
+        },
+        {
+          "name": "Ders iptali bildirimini al",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{newStudentToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/notifications",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "notifications"
+              ]
+            },
+            "description": "NotificationController.getUserNotifications\n\nCourseEvent → AcademicNotificationRelay.academic/retry → InAppNotificationSender; NotificationRepository okur\n\nakademik_bildirim_olayi.teslim_zamani ve bildirim aynı teslim transaction’ında yazılır.\n\nAsenkron teslim için birkaç saniye sonra tekrar sorgula."
+          },
+          "response": [
+            {
+              "name": "Beklenen 200",
+              "originalRequest": {
+                "method": "GET",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{newStudentToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/notifications",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "notifications"
+                  ]
+                },
+                "description": "NotificationController.getUserNotifications\n\nCourseEvent → AcademicNotificationRelay.academic/retry → InAppNotificationSender; NotificationRepository okur\n\nakademik_bildirim_olayi.teslim_zamani ve bildirim aynı teslim transaction’ında yazılır.\n\nAsenkron teslim için birkaç saniye sonra tekrar sorgula."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "[\n  {\n    \"bildirimId\": 24,\n    \"aliciKullaniciId\": 4,\n    \"bildirimTipi\": \"DERS_IPTALI\",\n    \"referansTipi\": \"DERS_IPTALI\",\n    \"referansId\": 13,\n    \"mesaj\": \"Bir ders oturumu iptal edildi.\",\n    \"okunduMu\": false,\n    \"olusturmaTarihi\": \"2026-12-13T12:00:00Z\"\n  }\n]",
+              "_postman_previewlanguage": "json"
+            }
+          ]
+        },
+        {
+          "name": "Admin istatistiklerini görüntüle",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/academic/reports",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "academic",
+                "reports"
+              ]
+            },
+            "description": "ReportController.overview\n\nAcademicAccess.admin → CatalogRepository.row\n\nkullanıcı, rol, ders, oturum ve modül tablolarından COUNT."
+          },
+          "response": [
+            {
+              "name": "Beklenen 200",
+              "originalRequest": {
+                "method": "GET",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/academic/reports",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "academic",
+                    "reports"
+                  ]
+                },
+                "description": "ReportController.overview\n\nAcademicAccess.admin → CatalogRepository.row\n\nkullanıcı, rol, ders, oturum ve modül tablolarından COUNT."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"kullanici\": 7,\n  \"aktif\": 7,\n  \"pasif\": 0,\n  \"ogrenci\": 4,\n  \"akademisyen\": 2,\n  \"fakulte\": 2,\n  \"bolum\": 2,\n  \"sinif\": 2,\n  \"acilan_ders\": 4,\n  \"aktif_donem\": 9,\n  \"grup\": 4,\n  \"aktif_temsilci\": 2,\n  \"iptal\": 1,\n  \"ertelenen\": 0,\n  \"soru\": 2,\n  \"duyuru\": 1,\n  \"dokuman\": 2,\n  \"anket\": 1,\n  \"proje_ekip\": 1,\n  \"talep\": 1\n}",
+              "_postman_previewlanguage": "json"
+            }
+          ]
+        },
+        {
+          "name": "Kontenjan görünümünü getir",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/academic/reports/capacity",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "academic",
+                "reports",
+                "capacity"
+              ]
+            },
+            "description": "ReportController.capacity\n\nCatalogRepository.mapped → ReportController.Capacity\n\nvw_ders_kontenjan salt okuma."
+          },
+          "response": [
+            {
+              "name": "Beklenen 200",
+              "originalRequest": {
+                "method": "GET",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/academic/reports/capacity",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "academic",
+                    "reports",
+                    "capacity"
+                  ]
+                },
+                "description": "ReportController.capacity\n\nCatalogRepository.mapped → ReportController.Capacity\n\nvw_ders_kontenjan salt okuma."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "[\n  {\n    \"acilan_ders_id\": 9,\n    \"kontenjan\": 1,\n    \"kayitli\": 1,\n    \"doluluk_yuzdesi\": 100\n  }\n]",
+              "_postman_previewlanguage": "json"
+            }
+          ]
+        },
+        {
+          "name": "Etkin öğrenci kaydı varken rol değişikliği reddi",
+          "request": {
+            "method": "PUT",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/academic/users/{{kullaniciId}}/role",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "academic",
+                "users",
+                "{{kullaniciId}}",
+                "role"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"rol\": \"AKADEMISYEN\",\n  \"profil\": {\n    \"bolumId\": {{bolumId}},\n    \"unvan\": \"Öğretim Görevlisi\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "AccountController.changeRole\n\nAccountService.changeRole → yönetim ve akademik işlem kilitleri\n\nAktif ders/sınıf referansı varsa kullanici_rol ve oturum değişmez."
+          },
+          "response": [
+            {
+              "name": "Beklenen 409",
+              "originalRequest": {
+                "method": "PUT",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/academic/users/{{kullaniciId}}/role",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "academic",
+                    "users",
+                    "{{kullaniciId}}",
+                    "role"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"rol\": \"AKADEMISYEN\",\n  \"profil\": {\n    \"bolumId\": {{bolumId}},\n    \"unvan\": \"Öğretim Görevlisi\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "AccountController.changeRole\n\nAccountService.changeRole → yönetim ve akademik işlem kilitleri\n\nAktif ders/sınıf referansı varsa kullanici_rol ve oturum değişmez."
+              },
+              "status": "Conflict",
+              "code": 409,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": \"Önce öğrencinin etkin ders ve sınıf kayıtlarını sonlandırın.\"\n}",
+              "_postman_previewlanguage": "json"
+            }
+          ]
+        },
+        {
+          "name": "Yeni öğrencinin ders kaydını bitir",
+          "request": {
+            "method": "DELETE",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/academic/offerings/{{sunumDersId}}/students/{{kullaniciId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "academic",
+                "offerings",
+                "{{sunumDersId}}",
+                "students",
+                "{{kullaniciId}}"
+              ]
+            },
+            "description": "CourseController.remove\n\nCourseService.enrollment → CatalogRepository.update\n\nsp_ogrenci_ders_kaydi; BIRAKTI, geçmiş ve temsilcilik sona erer."
+          },
+          "response": [
+            {
+              "name": "Beklenen 200",
+              "originalRequest": {
+                "method": "DELETE",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/academic/offerings/{{sunumDersId}}/students/{{kullaniciId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "academic",
+                    "offerings",
+                    "{{sunumDersId}}",
+                    "students",
+                    "{{kullaniciId}}"
+                  ]
+                },
+                "description": "CourseController.remove\n\nCourseService.enrollment → CatalogRepository.update\n\nsp_ogrenci_ders_kaydi; BIRAKTI, geçmiş ve temsilcilik sona erer."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [],
+              "body": "",
+              "_postman_previewlanguage": "json"
+            }
+          ]
+        },
+        {
+          "name": "Öğrenci rolünü akademisyene değiştir",
+          "request": {
+            "method": "PUT",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/academic/users/{{kullaniciId}}/role",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "academic",
+                "users",
+                "{{kullaniciId}}",
+                "role"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"rol\": \"AKADEMISYEN\",\n  \"profil\": {\n    \"bolumId\": {{bolumId}},\n    \"unvan\": \"Öğretim Görevlisi\",\n    \"ofisNo\": \"A-11\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "AccountController.changeRole\n\nAccountService.changeRole → InstructorProfileCreator → rol değişikliği ve oturum iptali\n\nakademisyen_profil oluşturulur; kullanici_rol değişir; oturumlar silinir ve denetim kaydı yazılır.\n\nBu adım eski newStudentToken’ı geçersiz kılar. Daha önce bu kullanıcıya sınıf üyeliği yaptıysan onu da sonlandır."
+          },
+          "response": [
+            {
+              "name": "Beklenen 200",
+              "originalRequest": {
+                "method": "PUT",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/academic/users/{{kullaniciId}}/role",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "academic",
+                    "users",
+                    "{{kullaniciId}}",
+                    "role"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"rol\": \"AKADEMISYEN\",\n  \"profil\": {\n    \"bolumId\": {{bolumId}},\n    \"unvan\": \"Öğretim Görevlisi\",\n    \"ofisNo\": \"A-11\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "AccountController.changeRole\n\nAccountService.changeRole → InstructorProfileCreator → rol değişikliği ve oturum iptali\n\nakademisyen_profil oluşturulur; kullanici_rol değişir; oturumlar silinir ve denetim kaydı yazılır.\n\nBu adım eski newStudentToken’ı geçersiz kılar. Daha önce bu kullanıcıya sınıf üyeliği yaptıysan onu da sonlandır."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"kullanici_id\": 12,\n  \"okul_no_veya_sicil\": \"SUNUM-12\",\n  \"ad\": \"Deniz\",\n  \"soyad\": \"Yılmaz\",\n  \"kurumsal_eposta\": \"sunum-12@demo.example\",\n  \"aktif_mi\": true,\n  \"bolum_id\": 9,\n  \"danisman_id\": null,\n  \"sinif_duzeyi\": null,\n  \"giris_yili\": null,\n  \"unvan\": \"Öğretim Görevlisi\",\n  \"ofis_no\": \"A-11\",\n  \"roller\": [\n    \"AKADEMISYEN\"\n  ]\n}",
+              "_postman_previewlanguage": "json"
+            }
+          ]
+        },
+        {
+          "name": "Rol değişimi öncesindeki JWT reddedilir",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{newStudentToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/academic/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "academic",
+                "me"
+              ]
+            },
+            "description": "SecurityConfig.apiSecurity\n\nJwtService.authenticate → kullanici_oturum artık yok\n\nİptal edilen oturumdan iş kaydı oluşmaz."
+          },
+          "response": [
+            {
+              "name": "Beklenen 401",
+              "originalRequest": {
+                "method": "GET",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{newStudentToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/academic/me",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "academic",
+                    "me"
+                  ]
+                },
+                "description": "SecurityConfig.apiSecurity\n\nJwtService.authenticate → kullanici_oturum artık yok\n\nİptal edilen oturumdan iş kaydı oluşmaz."
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"status\": 401,\n  \"error\": \"Unauthorized\"\n}",
+              "_postman_previewlanguage": "json"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

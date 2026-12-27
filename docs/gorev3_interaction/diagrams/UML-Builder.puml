@@ -1,0 +1,21 @@
+@startuml
+!pragma layout smetana
+skinparam backgroundColor white
+skinparam defaultFontName Arial
+skinparam classBackgroundColor #EDF5FF
+skinparam classBorderColor #315E89
+skinparam ArrowColor #315E89
+skinparam packageBorderColor #315E89
+title Proje ekibi Builder
+interface TeamBuilder
+class StandardTeamBuilder
+class TeamDirector {
+    +buildStandardTeam(courseId, name, leaderId, courseQuota)
+}
+class ProjectTeam
+class ProjectTeamService
+TeamBuilder <|.. StandardTeamBuilder
+TeamDirector --> TeamBuilder
+StandardTeamBuilder --> ProjectTeam
+ProjectTeamService --> TeamDirector
+@enduml

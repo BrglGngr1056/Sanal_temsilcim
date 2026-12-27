@@ -1,0 +1,32 @@
+@startuml
+!pragma layout smetana
+skinparam backgroundColor white
+skinparam defaultFontName Arial
+skinparam classBackgroundColor #EDF5FF
+skinparam classBorderColor #315E89
+skinparam ArrowColor #315E89
+skinparam packageBorderColor #315E89
+title Katalog uygulama katmanları
+class CatalogController {
+  -catalog : CatalogService
+  +createClass(input)
+  +activateSemester(id)
+}
+class CatalogService {
+  -data : CatalogRepository
+  -access : AcademicAccess
+  +createClass(input)
+  +activateSemester(id)
+}
+class CatalogRepository {
+  -jdbc : JdbcTemplate
+  +mappedRow(type, sql, args)
+  +lockSchedule()
+}
+class CatalogResponse <<record container>>
+class AcademicAccess
+CatalogController --> CatalogService
+CatalogService --> CatalogRepository
+CatalogService --> AcademicAccess
+CatalogService ..> CatalogResponse
+@enduml

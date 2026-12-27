@@ -1,0 +1,1815 @@
+{
+  "info": {
+    "name": "Görev 2 — Resource",
+    "description": "Yerel örnek hesaplar ve canlı sunum istekleri. JWT’ler giriş yanıtından ortama taşınır.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "if (!pm.environment.get(\"runTag\")) {",
+          "    const tag = Date.now().toString(36);",
+          "    const dates = (ms) => new Date(ms).toISOString();",
+          "    const start = Date.now() + 3 * 86400000;",
+          "    const d = new Date();",
+          "    const data = {",
+          "        runTag: tag,",
+          "        questionTitle: \"Singleton kapsamı \" + tag,",
+          "        teamName: \"Canlı sunum ekibi \" + tag,",
+          "        newStudentNumber: \"SUNUM-\" + tag,",
+          "        newStudentEmail: \"sunum-\" + tag + \"@demo.example\",",
+          "        facultyName: \"Sunum Fakültesi \" + tag,",
+          "        departmentCode: (\"S\" + tag).toUpperCase(),",
+          "        courseCode: (\"D\" + tag).toUpperCase(),",
+          "        roomBuilding: \"Sunum Binası \" + tag,",
+          "        sunumYili: d.getUTCFullYear() + 1 + Math.floor(Math.random() * 400),",
+          "        todayUtc: dates(d.getTime()).slice(0,10),",
+          "        sessionStart: dates(start),",
+          "        sessionEnd: dates(start + 3600000),",
+          "        shiftedStart: dates(start + 86400000),",
+          "        shiftedEnd: dates(start + 90000000)",
+          "    };",
+          "    Object.entries(data).forEach(([key, value]) => pm.environment.set(key, String(value)));",
+          "}"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "Ortak hazırlık",
+      "item": [
+        {
+          "name": "Admin girişi",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"eposta\": \"{{adminEmail}}\",\n  \"parola\": \"{{demoPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "AccountController.login\n\nAccountService.login → AcademicUserRepository.findByEposta, BCrypt, JwtService.issue\n\ngiris_gecmisi ve kullanici_oturum; mevcut profil ve roller okunur."
+          },
+          "response": [
+            {
+              "name": "Beklenen 200",
+              "originalRequest": {
+                "method": "POST",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/auth/login",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "auth",
+                    "login"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"eposta\": \"{{adminEmail}}\",\n  \"parola\": \"{{demoPassword}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "AccountController.login\n\nAccountService.login → AcademicUserRepository.findByEposta, BCrypt, JwtService.issue\n\ngiris_gecmisi ve kullanici_oturum; mevcut profil ve roller okunur."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"accessToken\": \"<oturuma özgü JWT>\",\n  \"tokenType\": \"Bearer\",\n  \"expiresAt\": \"2026-12-13T12:02:00Z\",\n  \"kullanici\": {\n    \"kullanici_id\": 1,\n    \"roller\": [\n      \"ADMIN\"\n    ]\n  }\n}",
+              "_postman_previewlanguage": "json"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    const result = pm.response.json();",
+                  "    const adminToken = result?.accessToken;",
+                  "    const adminId = result?.kullanici?.kullanici_id;",
+                  "    if (adminToken != null) pm.environment.set(\"adminToken\", String(adminToken));",
+                  "    if (adminId != null) pm.environment.set(\"adminId\", String(adminId));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Akademisyen girişi",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"eposta\": \"{{teacherEmail}}\",\n  \"parola\": \"{{demoPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "AccountController.login\n\nAccountService.login → AcademicUserRepository.findByEposta, BCrypt, JwtService.issue\n\ngiris_gecmisi ve kullanici_oturum; mevcut profil ve roller okunur."
+          },
+          "response": [
+            {
+              "name": "Beklenen 200",
+              "originalRequest": {
+                "method": "POST",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/auth/login",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "auth",
+                    "login"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"eposta\": \"{{teacherEmail}}\",\n  \"parola\": \"{{demoPassword}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "AccountController.login\n\nAccountService.login → AcademicUserRepository.findByEposta, BCrypt, JwtService.issue\n\ngiris_gecmisi ve kullanici_oturum; mevcut profil ve roller okunur."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"accessToken\": \"<oturuma özgü JWT>\",\n  \"tokenType\": \"Bearer\",\n  \"expiresAt\": \"2026-12-13T12:02:00Z\",\n  \"kullanici\": {\n    \"kullanici_id\": 2,\n    \"roller\": [\n      \"AKADEMISYEN\"\n    ]\n  }\n}",
+              "_postman_previewlanguage": "json"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    const result = pm.response.json();",
+                  "    const teacherToken = result?.accessToken;",
+                  "    const akademisyenId = result?.kullanici?.kullanici_id;",
+                  "    if (teacherToken != null) pm.environment.set(\"teacherToken\", String(teacherToken));",
+                  "    if (akademisyenId != null) pm.environment.set(\"akademisyenId\", String(akademisyenId));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Öğrenci girişi",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"eposta\": \"{{studentEmail}}\",\n  \"parola\": \"{{demoPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "AccountController.login\n\nAccountService.login → AcademicUserRepository.findByEposta, BCrypt, JwtService.issue\n\ngiris_gecmisi ve kullanici_oturum; mevcut profil ve roller okunur."
+          },
+          "response": [
+            {
+              "name": "Beklenen 200",
+              "originalRequest": {
+                "method": "POST",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/auth/login",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "auth",
+                    "login"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"eposta\": \"{{studentEmail}}\",\n  \"parola\": \"{{demoPassword}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "AccountController.login\n\nAccountService.login → AcademicUserRepository.findByEposta, BCrypt, JwtService.issue\n\ngiris_gecmisi ve kullanici_oturum; mevcut profil ve roller okunur."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"accessToken\": \"<oturuma özgü JWT>\",\n  \"tokenType\": \"Bearer\",\n  \"expiresAt\": \"2026-12-13T12:02:00Z\",\n  \"kullanici\": {\n    \"kullanici_id\": 4,\n    \"roller\": [\n      \"OGRENCI\"\n    ]\n  }\n}",
+              "_postman_previewlanguage": "json"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    const result = pm.response.json();",
+                  "    const studentToken = result?.accessToken;",
+                  "    const ogrenciId = result?.kullanici?.kullanici_id;",
+                  "    if (studentToken != null) pm.environment.set(\"studentToken\", String(studentToken));",
+                  "    if (ogrenciId != null) pm.environment.set(\"ogrenciId\", String(ogrenciId));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Öğrencinin ders ve grup kimliğini al",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/academic/me/offerings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "academic",
+                "me",
+                "offerings"
+              ]
+            },
+            "description": "CourseController.myCourses\n\nCatalogRepository.rows; JWT kimliği ve ders/grup eşlemesi\n\nfn_aktif_ders_kaydi, acilan_ders, ders ve ders_grubu; salt okuma."
+          },
+          "response": [
+            {
+              "name": "Beklenen 200",
+              "originalRequest": {
+                "method": "GET",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{studentToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/academic/me/offerings",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "academic",
+                    "me",
+                    "offerings"
+                  ]
+                },
+                "description": "CourseController.myCourses\n\nCatalogRepository.rows; JWT kimliği ve ders/grup eşlemesi\n\nfn_aktif_ders_kaydi, acilan_ders, ders ve ders_grubu; salt okuma."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "[\n  {\n    \"acilan_ders_id\": 1,\n    \"ders_id\": 1,\n    \"donem_id\": 1,\n    \"akademisyen_id\": 2,\n    \"sube_kodu\": \"01\",\n    \"kontenjan\": 30,\n    \"sinif_id\": 1,\n    \"aktif_mi\": true,\n    \"grup_id\": 1,\n    \"ders_kodu\": \"YZM305\",\n    \"ders_adi\": \"Yazılım Tasarımı ve Mimarisi\"\n  }\n]",
+              "_postman_previewlanguage": "json"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    const result = pm.response.json();",
+                  "    const acilanDersId = result?.[0]?.acilan_ders_id;",
+                  "    const grupId = result?.[0]?.grup_id;",
+                  "    const seedDonemId = result?.[0]?.donem_id;",
+                  "    if (acilanDersId != null) pm.environment.set(\"acilanDersId\", String(acilanDersId));",
+                  "    if (grupId != null) pm.environment.set(\"grupId\", String(grupId));",
+                  "    if (seedDonemId != null) pm.environment.set(\"seedDonemId\", String(seedDonemId));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Canlı sunum",
+      "item": [
+        {
+          "name": "Doküman yükle",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{teacherToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/documents",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "documents"
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "metadata",
+                  "value": "{\n  \"acilanDersId\": {{acilanDersId}},\n  \"baslik\": \"Hafta 1 sunum notu\",\n  \"documentType\": \"NORMAL\"\n}",
+                  "contentType": "application/json",
+                  "type": "text"
+                },
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": "backend/uploads/cdfbc8c0-fda2-4d55-b2b1-17dce5d87110.txt"
+                }
+              ]
+            },
+            "description": "DocumentController.upload\n\nDocumentService.uploadDocument → FileStorageService.store → DocumentRepository.saveAndFlush\n\ndokuman ve dokuman_versiyon INSERT; kategori ada göre bulunur."
+          },
+          "response": [
+            {
+              "name": "Beklenen 201",
+              "originalRequest": {
+                "method": "POST",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{teacherToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/documents",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "documents"
+                  ]
+                },
+                "body": {
+                  "mode": "formdata",
+                  "formdata": [
+                    {
+                      "key": "metadata",
+                      "value": "{\n  \"acilanDersId\": {{acilanDersId}},\n  \"baslik\": \"Hafta 1 sunum notu\",\n  \"documentType\": \"NORMAL\"\n}",
+                      "contentType": "application/json",
+                      "type": "text"
+                    },
+                    {
+                      "key": "file",
+                      "type": "file",
+                      "src": "backend/uploads/cdfbc8c0-fda2-4d55-b2b1-17dce5d87110.txt"
+                    }
+                  ]
+                },
+                "description": "DocumentController.upload\n\nDocumentService.uploadDocument → FileStorageService.store → DocumentRepository.saveAndFlush\n\ndokuman ve dokuman_versiyon INSERT; kategori ada göre bulunur."
+              },
+              "status": "Created",
+              "code": 201,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"id\": 18,\n  \"acilanDersId\": 1,\n  \"yukleyenId\": 2,\n  \"kategoriId\": 1,\n  \"baslik\": \"Hafta 1 sunum notu\",\n  \"aciklama\": null,\n  \"onayDurumu\": \"BEKLIYOR\",\n  \"yuklenmeTarihi\": \"2026-12-13T12:00:00Z\",\n  \"documentType\": \"NORMAL\",\n  \"planlananYayinZamani\": null,\n  \"yayinlandiMi\": true,\n  \"originalFileName\": \"not.txt\",\n  \"checksum\": \"<SHA-256>\"\n}",
+              "_postman_previewlanguage": "json"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "    const result = pm.response.json();",
+                  "    const dokumanId = result?.id;",
+                  "    if (dokumanId != null) pm.environment.set(\"dokumanId\", String(dokumanId));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Dokümanı onayla",
+          "request": {
+            "method": "PATCH",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{teacherToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/documents/{{dokumanId}}/approval?status=ONAYLANDI",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "documents",
+                "{{dokumanId}}",
+                "approval"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "ONAYLANDI"
+                }
+              ]
+            },
+            "description": "DocumentController.updateApproval\n\nDocumentService.approveDocument → DocumentRepository.save; ders yetkisi\n\ndokuman.onay_durumu UPDATE."
+          },
+          "response": [
+            {
+              "name": "Beklenen 200",
+              "originalRequest": {
+                "method": "PATCH",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{teacherToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/documents/{{dokumanId}}/approval?status=ONAYLANDI",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "documents",
+                    "{{dokumanId}}",
+                    "approval"
+                  ],
+                  "query": [
+                    {
+                      "key": "status",
+                      "value": "ONAYLANDI"
+                    }
+                  ]
+                },
+                "description": "DocumentController.updateApproval\n\nDocumentService.approveDocument → DocumentRepository.save; ders yetkisi\n\ndokuman.onay_durumu UPDATE."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"id\": 18,\n  \"acilanDersId\": 1,\n  \"yukleyenId\": 2,\n  \"kategoriId\": 1,\n  \"baslik\": \"Hafta 1 sunum notu\",\n  \"aciklama\": null,\n  \"onayDurumu\": \"ONAYLANDI\",\n  \"yuklenmeTarihi\": \"2026-12-13T12:00:00Z\",\n  \"documentType\": \"NORMAL\",\n  \"planlananYayinZamani\": null,\n  \"yayinlandiMi\": true,\n  \"originalFileName\": \"not.txt\",\n  \"checksum\": \"<SHA-256>\"\n}",
+              "_postman_previewlanguage": "json"
+            }
+          ]
+        },
+        {
+          "name": "Ders belgelerini listele",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/documents/course-offerings/{{acilanDersId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "documents",
+                "course-offerings",
+                "{{acilanDersId}}"
+              ]
+            },
+            "description": "DocumentController.listByCourseOffering\n\nDocumentService.listByCourseOffering → DocumentRepository.findByAcilanDersId; available filtresi\n\ndokuman salt okuma; öğrencide ONAYLANDI ve yayın koşulları."
+          },
+          "response": [
+            {
+              "name": "Beklenen 200",
+              "originalRequest": {
+                "method": "GET",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{studentToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/documents/course-offerings/{{acilanDersId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "documents",
+                    "course-offerings",
+                    "{{acilanDersId}}"
+                  ]
+                },
+                "description": "DocumentController.listByCourseOffering\n\nDocumentService.listByCourseOffering → DocumentRepository.findByAcilanDersId; available filtresi\n\ndokuman salt okuma; öğrencide ONAYLANDI ve yayın koşulları."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "[\n  {\n    \"id\": 18,\n    \"acilanDersId\": 1,\n    \"yukleyenId\": 2,\n    \"kategoriId\": 1,\n    \"baslik\": \"Hafta 1 sunum notu\",\n    \"aciklama\": null,\n    \"onayDurumu\": \"ONAYLANDI\",\n    \"yuklenmeTarihi\": \"2026-12-13T12:00:00Z\",\n    \"documentType\": \"NORMAL\",\n    \"planlananYayinZamani\": null,\n    \"yayinlandiMi\": true,\n    \"originalFileName\": \"not.txt\",\n    \"checksum\": \"<SHA-256>\"\n  }\n]",
+              "_postman_previewlanguage": "json"
+            }
+          ]
+        },
+        {
+          "name": "Onaylı dosyayı indir",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/octet-stream"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/documents/{{dokumanId}}/download",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "documents",
+                "{{dokumanId}}",
+                "download"
+              ]
+            },
+            "description": "DocumentController.download\n\nreadable → DocumentService.downloadDocument → AnswerKeyProxy → RealDocumentAccess → FileStorageService\n\ndokuman okunur, dokuman_indirme_log INSERT."
+          },
+          "response": [
+            {
+              "name": "Beklenen 200",
+              "originalRequest": {
+                "method": "GET",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{studentToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/octet-stream"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/documents/{{dokumanId}}/download",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "documents",
+                    "{{dokumanId}}",
+                    "download"
+                  ]
+                },
+                "description": "DocumentController.download\n\nreadable → DocumentService.downloadDocument → AnswerKeyProxy → RealDocumentAccess → FileStorageService\n\ndokuman okunur, dokuman_indirme_log INSERT."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [],
+              "body": "application/octet-stream · dosya",
+              "_postman_previewlanguage": "text"
+            }
+          ]
+        },
+        {
+          "name": "Planlı cevap anahtarı yükle",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{teacherToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/documents",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "documents"
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "metadata",
+                  "value": "{\n  \"acilanDersId\": {{acilanDersId}},\n  \"baslik\": \"Canlı sınav anahtarı\",\n  \"documentType\": \"ANSWER_KEY\",\n  \"planlananYayinZamani\": \"{{publicationUtc}}\"\n}",
+                  "contentType": "application/json",
+                  "type": "text"
+                },
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": "backend/uploads/cdfbc8c0-fda2-4d55-b2b1-17dce5d87110.txt"
+                }
+              ]
+            },
+            "description": "DocumentController.upload\n\nDocumentService.uploadDocument ve publishScheduledAnswerKeys; indirmede Proxy\n\ndokuman ve dokuman_versiyon INSERT. yayınlanma bayrağı başlangıçta false."
+          },
+          "response": [
+            {
+              "name": "Beklenen 201",
+              "originalRequest": {
+                "method": "POST",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{teacherToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/documents",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "documents"
+                  ]
+                },
+                "body": {
+                  "mode": "formdata",
+                  "formdata": [
+                    {
+                      "key": "metadata",
+                      "value": "{\n  \"acilanDersId\": {{acilanDersId}},\n  \"baslik\": \"Canlı sınav anahtarı\",\n  \"documentType\": \"ANSWER_KEY\",\n  \"planlananYayinZamani\": \"{{publicationUtc}}\"\n}",
+                      "contentType": "application/json",
+                      "type": "text"
+                    },
+                    {
+                      "key": "file",
+                      "type": "file",
+                      "src": "backend/uploads/cdfbc8c0-fda2-4d55-b2b1-17dce5d87110.txt"
+                    }
+                  ]
+                },
+                "description": "DocumentController.upload\n\nDocumentService.uploadDocument ve publishScheduledAnswerKeys; indirmede Proxy\n\ndokuman ve dokuman_versiyon INSERT. yayınlanma bayrağı başlangıçta false."
+              },
+              "status": "Created",
+              "code": 201,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"id\": 19,\n  \"acilanDersId\": 1,\n  \"yukleyenId\": 2,\n  \"kategoriId\": 3,\n  \"baslik\": \"Canlı sınav anahtarı\",\n  \"aciklama\": null,\n  \"onayDurumu\": \"BEKLIYOR\",\n  \"yuklenmeTarihi\": \"2026-12-13T12:00:00Z\",\n  \"documentType\": \"ANSWER_KEY\",\n  \"planlananYayinZamani\": \"2026-12-13T12:02:00Z\",\n  \"yayinlandiMi\": false,\n  \"originalFileName\": \"not.txt\",\n  \"checksum\": \"<SHA-256>\"\n}",
+              "_postman_previewlanguage": "json"
+            }
+          ],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.environment.set(\"publicationUtc\", new Date(Date.now() + 120000).toISOString());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "    const result = pm.response.json();",
+                  "    const cevapAnahtariId = result?.id;",
+                  "    if (cevapAnahtariId != null) pm.environment.set(\"cevapAnahtariId\", String(cevapAnahtariId));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cevap anahtarını onayla",
+          "request": {
+            "method": "PATCH",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{teacherToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/documents/{{cevapAnahtariId}}/approval?status=ONAYLANDI",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "documents",
+                "{{cevapAnahtariId}}",
+                "approval"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "ONAYLANDI"
+                }
+              ]
+            },
+            "description": "DocumentController.updateApproval\n\nDocumentService.approveDocument → DocumentRepository.save; ders yetkisi\n\ndokuman.onay_durumu UPDATE."
+          },
+          "response": [
+            {
+              "name": "Beklenen 200",
+              "originalRequest": {
+                "method": "PATCH",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{teacherToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/documents/{{cevapAnahtariId}}/approval?status=ONAYLANDI",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "documents",
+                    "{{cevapAnahtariId}}",
+                    "approval"
+                  ],
+                  "query": [
+                    {
+                      "key": "status",
+                      "value": "ONAYLANDI"
+                    }
+                  ]
+                },
+                "description": "DocumentController.updateApproval\n\nDocumentService.approveDocument → DocumentRepository.save; ders yetkisi\n\ndokuman.onay_durumu UPDATE."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"id\": 19,\n  \"acilanDersId\": 1,\n  \"yukleyenId\": 2,\n  \"kategoriId\": 3,\n  \"baslik\": \"Canlı sınav anahtarı\",\n  \"aciklama\": null,\n  \"onayDurumu\": \"ONAYLANDI\",\n  \"yuklenmeTarihi\": \"2026-12-13T12:00:00Z\",\n  \"documentType\": \"ANSWER_KEY\",\n  \"planlananYayinZamani\": \"2026-12-13T12:02:00Z\",\n  \"yayinlandiMi\": false,\n  \"originalFileName\": \"not.txt\",\n  \"checksum\": \"<SHA-256>\"\n}",
+              "_postman_previewlanguage": "json"
+            }
+          ]
+        },
+        {
+          "name": "Vade öncesi indirme reddi",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/documents/{{cevapAnahtariId}}/download",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "documents",
+                "{{cevapAnahtariId}}",
+                "download"
+              ]
+            },
+            "description": "DocumentController.download\n\nreadable; mevcut içerik için ayrıca AnswerKeyProxy erişim sınırı\n\nVade öncesinde indirme günlüğü yazılmaz.\n\nPlanlanan UTC zamanından önce gönder."
+          },
+          "response": [
+            {
+              "name": "Beklenen 404",
+              "originalRequest": {
+                "method": "GET",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{studentToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/documents/{{cevapAnahtariId}}/download",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "documents",
+                    "{{cevapAnahtariId}}",
+                    "download"
+                  ]
+                },
+                "description": "DocumentController.download\n\nreadable; mevcut içerik için ayrıca AnswerKeyProxy erişim sınırı\n\nVade öncesinde indirme günlüğü yazılmaz.\n\nPlanlanan UTC zamanından önce gönder."
+              },
+              "status": "Not Found",
+              "code": 404,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": \"Kayıt bulunamadı.\"\n}",
+              "_postman_previewlanguage": "json"
+            }
+          ]
+        },
+        {
+          "name": "Vade sonrası cevap anahtarını indir",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/octet-stream"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/documents/{{cevapAnahtariId}}/download",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "documents",
+                "{{cevapAnahtariId}}",
+                "download"
+              ]
+            },
+            "description": "DocumentController.download\n\nreadable → DocumentService.downloadDocument → AnswerKeyProxy → RealDocumentAccess → FileStorageService\n\ndokuman okunur, dokuman_indirme_log INSERT."
+          },
+          "response": [
+            {
+              "name": "Beklenen 200",
+              "originalRequest": {
+                "method": "GET",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{studentToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/octet-stream"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/documents/{{cevapAnahtariId}}/download",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "documents",
+                    "{{cevapAnahtariId}}",
+                    "download"
+                  ]
+                },
+                "description": "DocumentController.download\n\nreadable → DocumentService.downloadDocument → AnswerKeyProxy → RealDocumentAccess → FileStorageService\n\ndokuman okunur, dokuman_indirme_log INSERT."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [],
+              "body": "application/octet-stream · dosya",
+              "_postman_previewlanguage": "text"
+            }
+          ]
+        },
+        {
+          "name": "Duyuru üreterek bildirim gönder",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{teacherToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/notifications/announcements",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "notifications",
+                "announcements"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"acilanDersId\": {{acilanDersId}},\n  \"duyuruTipi\": \"Genel\",\n  \"baslik\": \"Resource canlı bildirim\",\n  \"icerik\": \"Kişisel kuyruk örneği.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "NotificationController.publishAnnouncement\n\nNotificationService.publishAnnouncement → ortak AnnouncementService → planlı yayın → AnnouncementEventListener → NotificationSender\n\nders_duyuru INSERT; zamanlayıcıdan sonra bildirim INSERT.\n\nÖnce kişisel STOMP kuyruğuna abone ol. Listede örnek kayıt yoksa zamanlayıcı döngüsünden sonra yeniden sorgula."
+          },
+          "response": [
+            {
+              "name": "Beklenen 201",
+              "originalRequest": {
+                "method": "POST",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{teacherToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/notifications/announcements",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "notifications",
+                    "announcements"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"acilanDersId\": {{acilanDersId}},\n  \"duyuruTipi\": \"Genel\",\n  \"baslik\": \"Resource canlı bildirim\",\n  \"icerik\": \"Kişisel kuyruk örneği.\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "NotificationController.publishAnnouncement\n\nNotificationService.publishAnnouncement → ortak AnnouncementService → planlı yayın → AnnouncementEventListener → NotificationSender\n\nders_duyuru INSERT; zamanlayıcıdan sonra bildirim INSERT.\n\nÖnce kişisel STOMP kuyruğuna abone ol. Listede örnek kayıt yoksa zamanlayıcı döngüsünden sonra yeniden sorgula."
+              },
+              "status": "Created",
+              "code": 201,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"duyuruId\": 31,\n  \"acilanDersId\": 1,\n  \"olusturanId\": 2,\n  \"duyuruTipi\": \"Genel\",\n  \"baslik\": \"Resource canlı bildirim\",\n  \"icerik\": \"Kişisel kuyruk örneği.\",\n  \"olusturmaTarihi\": \"2026-12-13T12:00:00Z\"\n}",
+              "_postman_previewlanguage": "json"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "    const result = pm.response.json();",
+                  "    const resourceDuyuruId = result?.duyuruId;",
+                  "    if (resourceDuyuruId != null) pm.environment.set(\"resourceDuyuruId\", String(resourceDuyuruId));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Bildirimleri listele",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/notifications?unreadOnly=true",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "notifications"
+              ],
+              "query": [
+                {
+                  "key": "unreadOnly",
+                  "value": "true"
+                }
+              ]
+            },
+            "description": "NotificationController.getUserNotifications\n\nNotificationService.getUserNotifications → NotificationRepository\n\nbildirim, JWT alıcı kimliğine ve okunma durumuna göre filtrelenir."
+          },
+          "response": [
+            {
+              "name": "Beklenen 200",
+              "originalRequest": {
+                "method": "GET",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{studentToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/notifications?unreadOnly=true",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "notifications"
+                  ],
+                  "query": [
+                    {
+                      "key": "unreadOnly",
+                      "value": "true"
+                    }
+                  ]
+                },
+                "description": "NotificationController.getUserNotifications\n\nNotificationService.getUserNotifications → NotificationRepository\n\nbildirim, JWT alıcı kimliğine ve okunma durumuna göre filtrelenir."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "[\n  {\n    \"bildirimId\": 24,\n    \"aliciKullaniciId\": 4,\n    \"bildirimTipi\": \"DERS_DUYURU\",\n    \"referansTipi\": \"DERS_DUYURU\",\n    \"referansId\": 31,\n    \"mesaj\": \"[Genel] Sunum duyurusu: Sunum örnekleri hazır.\",\n    \"okunduMu\": false,\n    \"olusturmaTarihi\": \"2026-12-13T12:00:00Z\"\n  }\n]",
+              "_postman_previewlanguage": "json"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    const result = pm.response.json();",
+                  "    const bildirimId = result?.[0]?.bildirimId;",
+                  "    if (bildirimId != null) pm.environment.set(\"bildirimId\", String(bildirimId));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Okunmamışların sayısını getir",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/notifications/unread-count",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "notifications",
+                "unread-count"
+              ]
+            },
+            "description": "NotificationController.getUnreadCount\n\nNotificationService.getUnreadCount → NotificationRepository.countByAliciKullaniciIdAndOkunduMiFalse\n\nbildirim COUNT; kayıt değişmez."
+          },
+          "response": [
+            {
+              "name": "Beklenen 200",
+              "originalRequest": {
+                "method": "GET",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{studentToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/notifications/unread-count",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "notifications",
+                    "unread-count"
+                  ]
+                },
+                "description": "NotificationController.getUnreadCount\n\nNotificationService.getUnreadCount → NotificationRepository.countByAliciKullaniciIdAndOkunduMiFalse\n\nbildirim COUNT; kayıt değişmez."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"unreadCount\": 1\n}",
+              "_postman_previewlanguage": "json"
+            }
+          ]
+        },
+        {
+          "name": "Bildirimi okundu yap",
+          "request": {
+            "method": "PATCH",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/notifications/{{bildirimId}}/read",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "notifications",
+                "{{bildirimId}}",
+                "read"
+              ]
+            },
+            "description": "NotificationController.markAsRead\n\nNotificationService.markAsRead → NotificationRepository.findById/save\n\nbildirim.okundu_mu true; başka alıcının kaydı 403."
+          },
+          "response": [
+            {
+              "name": "Beklenen 204",
+              "originalRequest": {
+                "method": "PATCH",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{studentToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/notifications/{{bildirimId}}/read",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "notifications",
+                    "{{bildirimId}}",
+                    "read"
+                  ]
+                },
+                "description": "NotificationController.markAsRead\n\nNotificationService.markAsRead → NotificationRepository.findById/save\n\nbildirim.okundu_mu true; başka alıcının kaydı 403."
+              },
+              "status": "No Content",
+              "code": 204,
+              "header": [],
+              "body": "",
+              "_postman_previewlanguage": "json"
+            }
+          ]
+        },
+        {
+          "name": "Bildirim tercihini değiştir",
+          "request": {
+            "method": "PUT",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/notifications/preferences",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "notifications",
+                "preferences"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"bildirimTipi\": \"Genel\",\n  \"pushAktif\": false,\n  \"epostaAktif\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "NotificationController.updatePreferences\n\nNotificationService.updatePreferences → NotificationPreferenceRepository.findByKullaniciIdAndBildirimTipi/save\n\nbildirim_tercih INSERT veya UPDATE; uygulama içi kanal açık kalır."
+          },
+          "response": [
+            {
+              "name": "Beklenen 200",
+              "originalRequest": {
+                "method": "PUT",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{studentToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/notifications/preferences",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "notifications",
+                    "preferences"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"bildirimTipi\": \"Genel\",\n  \"pushAktif\": false,\n  \"epostaAktif\": false\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "NotificationController.updatePreferences\n\nNotificationService.updatePreferences → NotificationPreferenceRepository.findByKullaniciIdAndBildirimTipi/save\n\nbildirim_tercih INSERT veya UPDATE; uygulama içi kanal açık kalır."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"tercihId\": 1,\n  \"kullaniciId\": 4,\n  \"bildirimTipi\": \"Genel\",\n  \"pushAktif\": false,\n  \"epostaAktif\": false\n}",
+              "_postman_previewlanguage": "json"
+            }
+          ]
+        },
+        {
+          "name": "Bildirim tercihlerini listele",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/notifications/preferences",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "notifications",
+                "preferences"
+              ]
+            },
+            "description": "NotificationController.getPreferences\n\nNotificationService.getPreferences → NotificationPreferenceRepository.findByKullaniciId\n\nbildirim_tercih salt okuma."
+          },
+          "response": [
+            {
+              "name": "Beklenen 200",
+              "originalRequest": {
+                "method": "GET",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{studentToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/notifications/preferences",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "notifications",
+                    "preferences"
+                  ]
+                },
+                "description": "NotificationController.getPreferences\n\nNotificationService.getPreferences → NotificationPreferenceRepository.findByKullaniciId\n\nbildirim_tercih salt okuma."
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "[\n  {\n    \"tercihId\": 1,\n    \"kullaniciId\": 4,\n    \"bildirimTipi\": \"Genel\",\n    \"pushAktif\": false,\n    \"epostaAktif\": false\n  }\n]",
+              "_postman_previewlanguage": "json"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

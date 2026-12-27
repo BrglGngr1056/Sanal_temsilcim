@@ -1,0 +1,251 @@
+@startuml
+!pragma layout smetana
+skinparam backgroundColor white
+skinparam defaultFontName Arial
+skinparam classBackgroundColor #EDF5FF
+skinparam classBorderColor #315E89
+skinparam ArrowColor #315E89
+skinparam packageBorderColor #315E89
+title Sanal Temsilcim birleşik ER modeli
+entity acilan_ders as "acilan_ders" <<Görev 4>> {
+  * acilan_ders_id : bigint <<PK>>
+}
+entity akademik_bildirim_olayi as "akademik_bildirim_olayi" <<Görev 4>> {
+  * olay_id : bigint <<PK>>
+}
+entity akademik_donem as "akademik_donem" <<Görev 4>> {
+  * donem_id : bigint <<PK>>
+}
+entity akademik_sinif as "akademik_sinif" <<Görev 4>> {
+  * sinif_id : bigint <<PK>>
+}
+entity akademisyen_profil as "akademisyen_profil" <<Görev 4>> {
+  * kullanici_id : bigint <<FK, PK>>
+}
+entity anket as "anket" <<Görev 3>> {
+  * anket_id : bigint <<PK>>
+}
+entity anket_oy as "anket_oy" <<Görev 3>> {
+  * oy_id : bigint <<PK>>
+}
+entity anket_secenek as "anket_secenek" <<Görev 3>> {
+  * secenek_id : bigint <<PK, UQ>>
+}
+entity benzer_soru_eslesme as "benzer_soru_eslesme" <<Görev 1>> {
+  * eslesme_id : bigint <<PK>>
+}
+entity bildirim as "bildirim" <<Görev 2>> {
+  * bildirim_id : bigint <<PK>>
+}
+entity bildirim_tercih as "bildirim_tercih" <<Görev 2>> {
+  * tercih_id : bigint <<PK>>
+}
+entity bolum as "bolum" <<Görev 4>> {
+  * bolum_id : bigint <<PK>>
+}
+entity cevap as "cevap" <<Görev 1>> {
+  * cevap_id : bigint <<PK>>
+}
+entity cevap_anahtari as "cevap_anahtari" <<Görev 2>> {
+  * anahtar_id : bigint <<PK>>
+}
+entity cevap_oylama as "cevap_oylama" <<Görev 1>> {
+  * oy_id : bigint <<PK>>
+}
+entity cihaz_token as "cihaz_token" <<Görev 2>> {
+  * token_id : bigint <<PK>>
+}
+entity denetim_kaydi as "denetim_kaydi" <<Görev 4>> {
+  * log_id : bigint <<PK>>
+}
+entity ders as "ders" <<Görev 4>> {
+  * ders_id : bigint <<PK>>
+}
+entity ders_durum_gecmisi as "ders_durum_gecmisi" <<Görev 4>> {
+  * gecmis_id : bigint <<PK>>
+}
+entity ders_duyuru as "ders_duyuru" <<Görev 1>> {
+  * duyuru_id : bigint <<PK>>
+}
+entity ders_grubu as "ders_grubu" <<Görev 4>> {
+  * grup_id : bigint <<PK>>
+}
+entity ders_iptal_detay as "ders_iptal_detay" <<Görev 2>> {
+  * iptal_id : bigint <<PK>>
+}
+entity ders_kayit_gecmisi as "ders_kayit_gecmisi" <<Görev 4>> {
+  * gecmis_id : bigint <<PK>>
+}
+entity ders_oturumu as "ders_oturumu" <<Görev 4>> {
+  * oturum_id : bigint <<PK>>
+}
+entity ders_programi as "ders_programi" <<Görev 4>> {
+  * program_id : bigint <<PK>>
+}
+entity ders_temsilcisi as "ders_temsilcisi" <<Görev 4>> {
+  * temsilci_id : bigint <<PK>>
+}
+entity derslik as "derslik" <<Görev 4>> {
+  * derslik_id : bigint <<PK>>
+}
+entity dokuman as "dokuman" <<Görev 2>> {
+  * dokuman_id : bigint <<PK>>
+}
+entity dokuman_indirme_log as "dokuman_indirme_log" <<Görev 2>> {
+  * log_id : bigint <<PK>>
+}
+entity dokuman_kategori as "dokuman_kategori" <<Görev 2>> {
+  * kategori_id : bigint <<PK>>
+}
+entity dokuman_raporlama as "dokuman_raporlama" <<Görev 2>> {
+  * rapor_id : bigint <<PK>>
+}
+entity dokuman_versiyon as "dokuman_versiyon" <<Görev 2>> {
+  * versiyon_id : bigint <<PK>>
+}
+entity fakulte as "fakulte" <<Görev 4>> {
+  * fakulte_id : bigint <<PK>>
+}
+entity giris_gecmisi as "giris_gecmisi" <<Görev 4>> {
+  * giris_id : bigint <<PK>>
+}
+entity kullanici as "kullanici" <<Görev 4>> {
+  * kullanici_id : bigint <<PK>>
+}
+entity kullanici_oturum as "kullanici_oturum" <<Görev 4>> {
+  * oturum_id : uuid <<PK>>
+}
+entity kullanici_rol as "kullanici_rol" <<Görev 4>> {
+  * kullanici_id : bigint <<FK, PK>>
+  * rol_id : bigint <<PK, FK>>
+}
+entity ogrenci_ders_kayit as "ogrenci_ders_kayit" <<Görev 4>> {
+  * kayit_id : bigint <<PK>>
+}
+entity ogrenci_profil as "ogrenci_profil" <<Görev 4>> {
+  * kullanici_id : bigint <<FK, PK>>
+}
+entity proje_ekip as "proje_ekip" <<Görev 3>> {
+  * ekip_id : bigint <<PK, UQ>>
+}
+entity proje_ekip_uye as "proje_ekip_uye" <<Görev 3>> {
+  * uye_id : bigint <<PK>>
+}
+entity rol as "rol" <<Görev 4>> {
+  * rol_id : bigint <<PK>>
+}
+entity sinav as "sinav" <<Görev 2>> {
+  * sinav_id : bigint <<PK>>
+}
+entity sinav_itiraz_talebi as "sinav_itiraz_talebi" <<Görev 2>> {
+  * itiraz_id : bigint <<PK>>
+}
+entity sinif_ogrenci as "sinif_ogrenci" <<Görev 4>> {
+  * sinif_id : bigint <<PK, FK>>
+  * ogrenci_id : bigint <<FK, UQ, PK>>
+}
+entity soru as "soru" <<Görev 1>> {
+  * soru_id : bigint <<PK>>
+}
+entity soru_etiket as "soru_etiket" <<Görev 1>> {
+  * etiket_id : bigint <<PK>>
+}
+entity soru_etiket_iliski as "soru_etiket_iliski" <<Görev 1>> {
+  * soru_id : bigint <<PK, FK>>
+  * etiket_id : bigint <<FK, PK>>
+}
+entity soru_oylama as "soru_oylama" <<Görev 1>> {
+  * oy_id : bigint <<PK>>
+}
+entity talep as "talep" <<Görev 3>> {
+  * talep_id : bigint <<PK>>
+}
+entity talep_durum_gecmis as "talep_durum_gecmis" <<Görev 3>> {
+  * gecmis_id : bigint <<PK>>
+}
+entity yayin_zamanlama as "yayin_zamanlama" <<Görev 2>> {
+  * zamanlama_id : bigint <<PK>>
+}
+akademisyen_profil ||--o{ acilan_ders : akademisyen_id
+ders ||--o{ acilan_ders : ders_id
+akademik_donem ||--o{ acilan_ders : donem_id
+akademik_sinif |o--o{ acilan_ders : sinif_id
+acilan_ders ||--o{ akademik_bildirim_olayi : acilan_ders_id
+bolum ||--o{ akademik_sinif : bolum_id
+akademisyen_profil |o--o{ akademik_sinif : danisman_id
+bolum ||--o{ akademisyen_profil : bolum_id
+kullanici ||--o| akademisyen_profil : kullanici_id
+acilan_ders ||--o{ anket : acilan_ders_id
+kullanici ||--o{ anket : olusturan_id
+kullanici ||--o{ anket_oy : kullanici_id
+anket ||--o{ anket_oy : anket_id
+anket_secenek ||--o{ anket_oy : secenek_id, anket_id
+anket ||--o{ anket_secenek : anket_id
+soru ||--o{ benzer_soru_eslesme : hedef_soru_id
+soru ||--o{ benzer_soru_eslesme : kaynak_soru_id
+kullanici ||--o{ bildirim : alici_kullanici_id
+kullanici ||--o{ bildirim_tercih : kullanici_id
+fakulte ||--o{ bolum : fakulte_id
+soru ||--o{ cevap : soru_id
+kullanici ||--o{ cevap : yazar_kullanici_id
+sinav ||--o{ cevap_anahtari : sinav_id
+akademisyen_profil ||--o{ cevap_anahtari : yukleyen_akademisyen_id
+cevap ||--o{ cevap_oylama : cevap_id
+kullanici ||--o{ cevap_oylama : kullanici_id
+kullanici ||--o{ cihaz_token : kullanici_id
+kullanici |o--o{ denetim_kaydi : kullanici_id
+bolum ||--o{ ders : bolum_id
+kullanici |o--o{ ders_durum_gecmisi : degistiren_id
+ders_oturumu ||--o{ ders_durum_gecmisi : oturum_id
+acilan_ders ||--o{ ders_duyuru : acilan_ders_id
+kullanici ||--o{ ders_duyuru : olusturan_id
+acilan_ders ||--o| ders_grubu : acilan_ders_id
+ders_duyuru ||--o| ders_iptal_detay : duyuru_id
+derslik |o--o{ ders_iptal_detay : telafi_derslik_id
+ogrenci_ders_kayit ||--o{ ders_kayit_gecmisi : kayit_id
+acilan_ders ||--o{ ders_oturumu : acilan_ders_id
+kullanici |o--o{ ders_oturumu : degistiren_id
+derslik ||--o{ ders_oturumu : derslik_id
+acilan_ders ||--o{ ders_programi : acilan_ders_id
+derslik ||--o{ ders_programi : derslik_id
+acilan_ders ||--o{ ders_temsilcisi : acilan_ders_id
+ogrenci_profil ||--o{ ders_temsilcisi : ogrenci_id
+acilan_ders ||--o{ dokuman : acilan_ders_id
+dokuman_kategori ||--o{ dokuman : kategori_id
+kullanici ||--o{ dokuman : yukleyen_id
+dokuman ||--o{ dokuman_indirme_log : dokuman_id
+kullanici ||--o{ dokuman_indirme_log : kullanici_id
+dokuman ||--o{ dokuman_raporlama : dokuman_id
+kullanici ||--o{ dokuman_raporlama : raporlayan_id
+dokuman ||--o{ dokuman_versiyon : dokuman_id
+kullanici |o--o{ giris_gecmisi : kullanici_id
+kullanici ||--o{ kullanici_oturum : kullanici_id
+kullanici ||--o{ kullanici_rol : kullanici_id
+rol ||--o{ kullanici_rol : rol_id
+acilan_ders ||--o{ ogrenci_ders_kayit : acilan_ders_id
+ogrenci_profil ||--o{ ogrenci_ders_kayit : ogrenci_id
+bolum ||--o{ ogrenci_profil : bolum_id
+akademisyen_profil |o--o{ ogrenci_profil : danisman_id
+kullanici ||--o| ogrenci_profil : kullanici_id
+acilan_ders ||--o{ proje_ekip : acilan_ders_id
+kullanici ||--o{ proje_ekip : olusturan_id
+proje_ekip ||--o{ proje_ekip_uye : ekip_id, acilan_ders_id
+ogrenci_profil ||--o{ proje_ekip_uye : ogrenci_id
+acilan_ders ||--o{ sinav : acilan_ders_id
+derslik |o--o{ sinav : derslik_id
+ogrenci_profil ||--o{ sinav_itiraz_talebi : ogrenci_id
+sinav ||--o{ sinav_itiraz_talebi : sinav_id
+ogrenci_profil ||--o| sinif_ogrenci : ogrenci_id
+akademik_sinif ||--o{ sinif_ogrenci : sinif_id
+acilan_ders ||--o{ soru : acilan_ders_id
+ogrenci_profil ||--o{ soru : yazar_ogrenci_id
+soru_etiket ||--o{ soru_etiket_iliski : etiket_id
+soru ||--o{ soru_etiket_iliski : soru_id
+kullanici ||--o{ soru_oylama : kullanici_id
+soru ||--o{ soru_oylama : soru_id
+acilan_ders ||--o{ talep : acilan_ders_id
+ogrenci_profil ||--o{ talep : ogrenci_id
+kullanici |o--o{ talep_durum_gecmis : degistiren_id
+talep ||--o{ talep_durum_gecmis : talep_id
+cevap_anahtari ||--o| yayin_zamanlama : anahtar_id
+@enduml

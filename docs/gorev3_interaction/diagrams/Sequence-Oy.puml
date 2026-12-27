@@ -1,0 +1,25 @@
+@startuml
+!pragma layout smetana
+skinparam backgroundColor white
+skinparam defaultFontName Arial
+skinparam classBackgroundColor #EDF5FF
+skinparam classBorderColor #315E89
+skinparam ArrowColor #315E89
+skinparam packageBorderColor #315E89
+title Anket oylama
+actor Öğrenci as O
+participant PollController as C
+participant PollService as S
+participant PollEligibilityChain as P
+database PostgreSQL as D
+O -> C : POST /api/v1/polls/{id}/votes
+C -> D : JWT kullanıcısı dersin aktif öğrencisi mi?
+C -> S : vote(id, VoteRequest)
+S -> D : PollRepository.findForUpdate
+S -> P : verify(context)
+P -> P : Açık anket, seçenek, üyelik ve tek oy
+S -> D : INSERT anket_oy
+D -> D : Bileşik FK ve UNIQUE
+C --> O : 201
+
+@enduml

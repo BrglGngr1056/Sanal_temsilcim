@@ -1,0 +1,29 @@
+@startuml
+!pragma layout smetana
+skinparam backgroundColor white
+skinparam defaultFontName Arial
+skinparam classBackgroundColor #EDF5FF
+skinparam classBorderColor #315E89
+skinparam ArrowColor #315E89
+skinparam packageBorderColor #315E89
+title Cevap anahtarı indirme
+actor Öğrenci as O
+participant DocumentController as C
+participant DocumentService as S
+participant AnswerKeyProxy as P
+participant RealDocumentAccess as R
+participant FileStorageService as F
+O -> C : GET /api/documents/{id}/download
+C -> C : Ders üyeliği, onay ve yayın zamanı
+C -> S : downloadDocument(id,kullanici)
+S -> P : accessDocument
+alt Erişim zamanı uygun
+    P -> R : accessDocument
+    R -> F : readAllBytes
+    S -> S : İndirme kaydı
+    C --> O : Dosya
+else Erişim reddedildi
+    P --> C : Yetki hatası
+end
+
+@enduml

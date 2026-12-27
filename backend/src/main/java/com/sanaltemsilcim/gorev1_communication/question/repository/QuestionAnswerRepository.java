@@ -1,0 +1,11 @@
+package com.sanaltemsilcim.gorev1_communication.question.repository;
+
+import com.sanaltemsilcim.gorev1_communication.question.entity.QuestionAnswer;
+import org.springframework.data.jpa.repository.JpaRepository;
+
+import java.util.List;
+
+public interface QuestionAnswerRepository extends JpaRepository<QuestionAnswer, Long> {
+
+    List<QuestionAnswer> findByQuestionId(Long questionId);
+}

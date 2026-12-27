@@ -1,0 +1,27 @@
+@startuml
+!pragma layout smetana
+skinparam backgroundColor white
+skinparam defaultFontName Arial
+skinparam classBackgroundColor #EDF5FF
+skinparam classBorderColor #315E89
+skinparam ArrowColor #315E89
+skinparam packageBorderColor #315E89
+title Cevap anahtarı Proxy
+interface DocumentAccess {
+    +accessDocument(documentId, requesterId)
+}
+class AnswerKeyProxy {
+    -realDocumentAccess : DocumentAccess
+    -documentRepository : DocumentRepository
+    +accessDocument(documentId, requesterId)
+}
+class RealDocumentAccess {
+    -fileStorageService : FileStorageService
+    +accessDocument(documentId, requesterId)
+}
+class DocumentService
+DocumentAccess <|.. AnswerKeyProxy
+DocumentAccess <|.. RealDocumentAccess
+AnswerKeyProxy --> DocumentAccess : delege
+DocumentService --> DocumentAccess
+@enduml

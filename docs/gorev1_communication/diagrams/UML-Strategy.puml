@@ -1,0 +1,23 @@
+@startuml
+!pragma layout smetana
+skinparam backgroundColor white
+skinparam defaultFontName Arial
+skinparam classBackgroundColor #EDF5FF
+skinparam classBorderColor #315E89
+skinparam ArrowColor #315E89
+skinparam packageBorderColor #315E89
+title Soru benzerliği
+interface QuestionSimilarityStrategy {
+    +calculateSimilarity(firstText, secondText) : double
+}
+class TextSimilarityStrategy {
+    +calculateSimilarity(firstText, secondText) : double
+}
+class QuestionService {
+    -similarityStrategy : QuestionSimilarityStrategy
+    +checkSimilarQuestions(groupId, content)
+    +createQuestion(request, onay)
+}
+QuestionSimilarityStrategy <|.. TextSimilarityStrategy
+QuestionService --> QuestionSimilarityStrategy
+@enduml

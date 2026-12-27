@@ -1,0 +1,31 @@
+@startuml
+!pragma layout smetana
+skinparam backgroundColor white
+skinparam defaultFontName Arial
+skinparam classBackgroundColor #EDF5FF
+skinparam classBorderColor #315E89
+skinparam ArrowColor #315E89
+skinparam packageBorderColor #315E89
+title Rol değişikliği ve eski JWT
+actor Yönetici as Y
+actor Kullanıcı as U
+participant AccountController as C
+participant AccountService as S
+participant ProfileCreator as P
+database PostgreSQL as DB
+participant JwtService as J
+Y -> C : PUT /api/academic/users/{id}/role
+C -> S : changeRole(id, rol, details, admin)
+S -> DB : Yönetim ve akademik işlem kilitleri
+S -> DB : Kullanıcı satırı ve etkin ders/sınıf bağları
+alt Hedef akademik profil eksik
+  S -> P : create(id, ProfileDetails)
+  P -> DB : INSERT hedef profil
+end
+S -> DB : Rolü değiştir, oturumları sil ve denetim yaz
+DB --> S : Commit
+C --> Y : 200, yeni rol
+U -> J : Eski JWT ile erişim
+J -> DB : Etkin oturum ara
+J --> U : 401
+@enduml

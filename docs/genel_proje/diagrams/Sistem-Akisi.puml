@@ -1,0 +1,29 @@
+@startuml
+!pragma layout smetana
+skinparam backgroundColor white
+skinparam defaultFontName Arial
+skinparam classBackgroundColor #EDF5FF
+skinparam classBorderColor #315E89
+skinparam ArrowColor #315E89
+skinparam packageBorderColor #315E89
+title Akademik erişimden etkileşime
+start
+:JWT ile oturumu doğrula;
+if (Hesap ve rol etkin mi?) then (Evet)
+  :Hedef ders veya kaynağı çöz;
+  if (İşleme erişim var mı?) then (Evet)
+    :İş kuralını ve veri bütünlüğünü uygula;
+    :PostgreSQL işlemini bitir;
+    if (Bildirim olayı var mı?) then (Evet)
+      :Alıcının uygulama içi kaydını yaz;
+      :Kişisel STOMP kuyruğuna ilet;
+    endif
+  else (Hayır)
+    :403 veya gizli kayıt için 404;
+  endif
+else (Hayır)
+  :401;
+endif
+stop
+
+@enduml

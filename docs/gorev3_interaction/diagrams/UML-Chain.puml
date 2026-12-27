@@ -1,0 +1,26 @@
+@startuml
+!pragma layout smetana
+skinparam backgroundColor white
+skinparam defaultFontName Arial
+skinparam classBackgroundColor #EDF5FF
+skinparam classBorderColor #315E89
+skinparam ArrowColor #315E89
+skinparam packageBorderColor #315E89
+title Anket oy uygunluğu Zincir
+interface PollEligibilityHandler
+abstract class AbstractPollEligibilityHandler
+class PollOpenHandler
+class OptionBelongsToPollHandler
+class ActiveStudentHandler
+class DuplicateVoteHandler
+class PollEligibilityChain {
+    +verify(context)
+}
+PollEligibilityHandler <|.. AbstractPollEligibilityHandler
+AbstractPollEligibilityHandler <|-- PollOpenHandler
+AbstractPollEligibilityHandler <|-- OptionBelongsToPollHandler
+AbstractPollEligibilityHandler <|-- ActiveStudentHandler
+AbstractPollEligibilityHandler <|-- DuplicateVoteHandler
+PollEligibilityChain --> PollEligibilityHandler
+
+@enduml

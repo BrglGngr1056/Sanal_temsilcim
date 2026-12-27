@@ -1,0 +1,31 @@
+@startuml
+!pragma layout smetana
+skinparam backgroundColor white
+skinparam defaultFontName Arial
+skinparam classBackgroundColor #EDF5FF
+skinparam classBorderColor #315E89
+skinparam ArrowColor #315E89
+skinparam packageBorderColor #315E89
+title Duyuru ve akademik olayları gözleme
+class AnnouncementReady <<record>>
+class CourseEvent <<record>>
+class AnnouncementPublishedEvent
+class AnnouncementEventListener {
+    -notificationSenders : List
+    +announce(event)
+}
+interface NotificationSender {
+    +send(recipientUserId, title, message, referenceType, referenceId)
+}
+AnnouncementEventListener ..> AnnouncementReady
+class AcademicNotificationRelay {
+    +academic(event)
+    +retry()
+}
+class InAppNotificationSender
+AcademicNotificationRelay ..> CourseEvent : commit sonrası
+AcademicNotificationRelay --> InAppNotificationSender
+NotificationSender <|.. InAppNotificationSender
+AnnouncementEventListener ..> AnnouncementPublishedEvent
+AnnouncementEventListener --> "1..*" NotificationSender
+@enduml

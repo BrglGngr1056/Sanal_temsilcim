@@ -1,0 +1,92 @@
+@startuml
+!pragma layout smetana
+skinparam backgroundColor white
+skinparam defaultFontName Arial
+skinparam classBackgroundColor #EDF5FF
+skinparam classBorderColor #315E89
+skinparam ArrowColor #315E89
+skinparam packageBorderColor #315E89
+title Görev 1 · Communication ER modeli
+entity benzer_soru_eslesme as "benzer_soru_eslesme" <<Görev 1>> {
+  * eslesme_id : bigint <<PK>>
+  * kaynak_soru_id : bigint <<FK, UQ>>
+  * hedef_soru_id : bigint <<FK, UQ>>
+  * benzerlik_skoru : numeric
+  * algoritma_versiyonu : varchar
+    kullanici_onayladi_mi : boolean
+}
+entity cevap as "cevap" <<Görev 1>> {
+  * cevap_id : bigint <<PK>>
+  * soru_id : bigint <<FK>>
+  * yazar_kullanici_id : bigint <<FK>>
+  * icerik : text
+  * resmi_cevap_mi : boolean
+  * onaylandi_mi : boolean
+  * olusturma_tarihi : timestamptz
+}
+entity cevap_oylama as "cevap_oylama" <<Görev 1>> {
+  * oy_id : bigint <<PK>>
+  * cevap_id : bigint <<FK, UQ>>
+  * kullanici_id : bigint <<UQ, FK>>
+  * faydali_mi : boolean
+}
+entity ders_duyuru as "ders_duyuru" <<Görev 1>> {
+  * duyuru_id : bigint <<PK>>
+  * acilan_ders_id : bigint <<FK>>
+  * olusturan_id : bigint <<FK>>
+  * duyuru_tipi : varchar
+  * baslik : varchar
+  * icerik : text
+  * olusturma_tarihi : timestamptz
+  * yayin_zamani : timestamptz
+  * bildirim_gonderildi : boolean
+}
+entity soru as "soru" <<Görev 1>> {
+  * soru_id : bigint <<PK>>
+  * acilan_ders_id : bigint <<FK>>
+  * yazar_ogrenci_id : bigint <<FK>>
+  * baslik : varchar
+  * icerik : text
+  * anonim_mi : boolean
+    takma_ad : varchar
+  * durum : varchar
+  * olusturma_tarihi : timestamptz
+}
+entity soru_etiket as "soru_etiket" <<Görev 1>> {
+  * etiket_id : bigint <<PK>>
+  * etiket_adi : varchar <<UQ>>
+}
+entity soru_etiket_iliski as "soru_etiket_iliski" <<Görev 1>> {
+  * soru_id : bigint <<PK, FK>>
+  * etiket_id : bigint <<FK, PK>>
+}
+entity soru_oylama as "soru_oylama" <<Görev 1>> {
+  * oy_id : bigint <<PK>>
+  * soru_id : bigint <<FK, UQ>>
+  * kullanici_id : bigint <<FK, UQ>>
+  * oy_tipi : smallint
+}
+entity kullanici as "kullanici" <<Görev 4>> {
+  * kullanici_id : bigint <<PK>>
+}
+entity acilan_ders as "acilan_ders" <<Görev 4>> {
+  * acilan_ders_id : bigint <<PK>>
+}
+entity ogrenci_profil as "ogrenci_profil" <<Görev 4>> {
+  * kullanici_id : bigint <<FK, PK>>
+}
+soru ||--o{ benzer_soru_eslesme : hedef_soru_id
+soru ||--o{ benzer_soru_eslesme : kaynak_soru_id
+soru ||--o{ cevap : soru_id
+kullanici ||--o{ cevap : yazar_kullanici_id
+cevap ||--o{ cevap_oylama : cevap_id
+kullanici ||--o{ cevap_oylama : kullanici_id
+acilan_ders ||--o{ ders_duyuru : acilan_ders_id
+kullanici ||--o{ ders_duyuru : olusturan_id
+acilan_ders ||--o{ soru : acilan_ders_id
+ogrenci_profil ||--o{ soru : yazar_ogrenci_id
+soru_etiket ||--o{ soru_etiket_iliski : etiket_id
+soru ||--o{ soru_etiket_iliski : soru_id
+kullanici ||--o{ soru_oylama : kullanici_id
+soru ||--o{ soru_oylama : soru_id
+@enduml

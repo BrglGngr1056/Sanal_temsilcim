@@ -1,0 +1,90 @@
+@startuml
+!pragma layout smetana
+skinparam backgroundColor white
+skinparam defaultFontName Arial
+skinparam classBackgroundColor #EDF5FF
+skinparam classBorderColor #315E89
+skinparam ArrowColor #315E89
+skinparam packageBorderColor #315E89
+title Görev 3 · Interaction ER modeli
+entity anket as "anket" <<Görev 3>> {
+  * anket_id : bigint <<PK>>
+  * acilan_ders_id : bigint <<FK>>
+  * olusturan_id : bigint <<FK>>
+  * soru_metni : varchar
+    aciklama : text
+  * bitis_zamani : timestamptz
+  * olusturma_tarihi : timestamptz
+}
+entity anket_oy as "anket_oy" <<Görev 3>> {
+  * oy_id : bigint <<PK>>
+  * anket_id : bigint <<FK, FK, UQ>>
+  * secenek_id : bigint <<FK>>
+  * kullanici_id : bigint <<FK, UQ>>
+  * oy_tarihi : timestamptz
+}
+entity anket_secenek as "anket_secenek" <<Görev 3>> {
+  * secenek_id : bigint <<PK, UQ>>
+  * anket_id : bigint <<FK, UQ, UQ>>
+  * secenek_metni : varchar
+  * sira : smallint <<UQ>>
+}
+entity proje_ekip as "proje_ekip" <<Görev 3>> {
+  * ekip_id : bigint <<PK, UQ>>
+  * acilan_ders_id : bigint <<FK, UQ>>
+  * olusturan_id : bigint <<FK>>
+  * ad : varchar
+  * kontenjan : integer
+  * olusturma_tarihi : timestamptz
+}
+entity proje_ekip_uye as "proje_ekip_uye" <<Görev 3>> {
+  * uye_id : bigint <<PK>>
+  * ekip_id : bigint <<FK, UQ>>
+  * acilan_ders_id : bigint <<FK, UQ>>
+  * ogrenci_id : bigint <<FK, UQ, UQ>>
+  * ekip_rolu : varchar
+  * katilma_tarihi : timestamptz
+}
+entity talep as "talep" <<Görev 3>> {
+  * talep_id : bigint <<PK>>
+  * acilan_ders_id : bigint <<FK>>
+  * ogrenci_id : bigint <<FK>>
+  * talep_tipi : varchar
+  * baslik : varchar
+  * aciklama : text
+  * durum : varchar
+  * olusturma_tarihi : timestamptz
+  * guncelleme_tarihi : timestamptz
+}
+entity talep_durum_gecmis as "talep_durum_gecmis" <<Görev 3>> {
+  * gecmis_id : bigint <<PK>>
+  * talep_id : bigint <<FK>>
+    eski_durum : varchar
+  * yeni_durum : varchar
+    degistiren_id : bigint <<FK>>
+  * zaman_damgasi : timestamptz
+}
+entity acilan_ders as "acilan_ders" <<Görev 4>> {
+  * acilan_ders_id : bigint <<PK>>
+}
+entity kullanici as "kullanici" <<Görev 4>> {
+  * kullanici_id : bigint <<PK>>
+}
+entity ogrenci_profil as "ogrenci_profil" <<Görev 4>> {
+  * kullanici_id : bigint <<FK, PK>>
+}
+acilan_ders ||--o{ anket : acilan_ders_id
+kullanici ||--o{ anket : olusturan_id
+kullanici ||--o{ anket_oy : kullanici_id
+anket ||--o{ anket_oy : anket_id
+anket_secenek ||--o{ anket_oy : secenek_id, anket_id
+anket ||--o{ anket_secenek : anket_id
+acilan_ders ||--o{ proje_ekip : acilan_ders_id
+kullanici ||--o{ proje_ekip : olusturan_id
+proje_ekip ||--o{ proje_ekip_uye : ekip_id, acilan_ders_id
+ogrenci_profil ||--o{ proje_ekip_uye : ogrenci_id
+acilan_ders ||--o{ talep : acilan_ders_id
+ogrenci_profil ||--o{ talep : ogrenci_id
+kullanici |o--o{ talep_durum_gecmis : degistiren_id
+talep ||--o{ talep_durum_gecmis : talep_id
+@enduml
